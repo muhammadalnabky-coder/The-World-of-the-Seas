@@ -9,7 +9,7 @@ out vec4 FragColor;
 
 uniform sampler2D tex;
 
-// Lighting
+// Lighting GLProject
 uniform vec4 light1_ambient = vec4(1.0);
 uniform vec4 light1_diffuse = vec4(1.0);
 uniform vec4 light1_specular = vec4(1.0);

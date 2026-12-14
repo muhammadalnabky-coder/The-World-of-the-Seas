@@ -56,20 +56,20 @@ target_link_libraries(OpenGL.SharedModule PUBLIC
 )
 
 #-------------------------------------------------------------------------------
-# Automatically find all C++ and C source files in GLProject
+# Automatically find all C++ and C source files in UnderwaterWorld
 # CONFIGURE_DEPENDS makes CMake detect newly added source files
 #-------------------------------------------------------------------------------
 
-file(GLOB GLPROJECT_SOURCES CONFIGURE_DEPENDS
-    "GLProject/*.cpp"
-    "GLProject/*.c"
-    "GLProject/**/*.cpp"
-    "GLProject/**/*.c"
+file(GLOB UNDERWATERWORLD_SOURCES CONFIGURE_DEPENDS
+    "UnderwaterWorld/*.cpp"
+    "UnderwaterWorld/*.c"
+    "UnderwaterWorld/**/*.cpp"
+    "UnderwaterWorld/**/*.c"
 )
 
 # Display detected source files in CMake output
-message(STATUS "Detected GLProject source files:")
-foreach(source_file ${GLPROJECT_SOURCES})
+message(STATUS "Detected UnderwaterWorld source files:")
+foreach(source_file ${UNDERWATERWORLD_SOURCES})
     message(STATUS "  ${source_file}")
 endforeach()
 
@@ -77,15 +77,15 @@ endforeach()
 # Main executable
 #-------------------------------------------------------------------------------
 
-add_executable(GLProject
-    ${GLPROJECT_SOURCES}
+add_executable(UnderwaterWorld
+    ${UNDERWATERWORLD_SOURCES}
     OpenGL.SharedModule/src/glad.c
 )
 
 link_directories(OpenGL.SharedModule/dependencies/libs)
 
-target_include_directories(GLProject PRIVATE
-    GLProject
+target_include_directories(UnderwaterWorld PRIVATE
+    UnderwaterWorld
     OpenGL.SharedModule/dependencies/include
     OpenGL.SharedModule/dependencies/include/GLFW
     OpenGL.SharedModule/dependencies/include/imgui
@@ -94,7 +94,7 @@ target_include_directories(GLProject PRIVATE
 )
 
 if(WIN32)
-    target_link_libraries(GLProject PRIVATE
+    target_link_libraries(UnderwaterWorld PRIVATE
         OpenGL.SharedModule
         glfw3
         assimp
@@ -102,7 +102,7 @@ if(WIN32)
         OpenGL::GL
     )
 else()
-    target_link_libraries(GLProject PRIVATE
+    target_link_libraries(UnderwaterWorld PRIVATE
         OpenGL.SharedModule
         glfw
         assimp
@@ -116,9 +116,9 @@ endif()
 #-------------------------------------------------------------------------------
 
 add_custom_command(
-    TARGET GLProject POST_BUILD
+    TARGET UnderwaterWorld POST_BUILD
     COMMAND ${CMAKE_COMMAND} -E copy_directory
-            ${CMAKE_CURRENT_SOURCE_DIR}/GLProject
-            $<TARGET_FILE_DIR:GLProject>
-    COMMENT "Syncing GLProject directory contents and assets to build output..."
+            ${CMAKE_CURRENT_SOURCE_DIR}/UnderwaterWorld
+            $<TARGET_FILE_DIR:UnderwaterWorld>
+    COMMENT "Syncing UnderwaterWorld directory contents and assets to build output..."
 )
