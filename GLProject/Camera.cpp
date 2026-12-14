@@ -19,16 +19,14 @@ Camera::Camera()
 
     movementSpeed = 5.0f;
 
+    // Initial camera direction
     yaw = -90.0f;
-    pitch = -10.0f;
+    pitch = 0.0f;
 
-    // Start in the middle lane
-    currentLane = 1;
-    targetX = 0.0f;
+    // Free movement
+    baseHeight = cameraHeight;
 
-    laneChangeSpeed = 8.0f;
-
-    // Initial action states
+    // Jump and slide states
     jumping = false;
     sliding = false;
 
@@ -70,30 +68,22 @@ void Camera::rotate(float xOffset, float yOffset)
     yaw += xOffset * sensitivity;
     pitch += yOffset * sensitivity;
 
-    // Limit horizontal rotation
-    yaw = glm::clamp(
-        yaw,
-        -115.0f,
-        -65.0f
-    );
-
-    // Limit vertical rotation
-    pitch = glm::clamp(
-        pitch,
-        -25.0f,
-        5.0f
-    );
+    // Prevent camera flipping
+    pitch = glm::clamp(pitch, -89.0f, 89.0f);
 
     updateCameraDirection();
 }
 
 // ------------------------------------
-// Forward movement
+// Forward and backward movement
 // ------------------------------------
 
 void Camera::moveForwardDistance(float distance)
 {
-    position.z -= distance;
+    position += front * distance;
+
+    // Keep base height synchronized
+    baseHeight = position.y;
 }
 
 // ------------------------------------
@@ -102,12 +92,18 @@ void Camera::moveForwardDistance(float distance)
 
 void Camera::moveRight(float deltaTime)
 {
-    switchLaneRight();
+    glm::vec3 right =
+        glm::normalize(glm::cross(front, up));
+
+    position += right * movementSpeed * deltaTime;
 }
 
 void Camera::moveLeft(float deltaTime)
 {
-    switchLaneLeft();
+    glm::vec3 right =
+        glm::normalize(glm::cross(front, up));
+
+    position -= right * movementSpeed * deltaTime;
 }
 
 // ------------------------------------
@@ -116,12 +112,14 @@ void Camera::moveLeft(float deltaTime)
 
 void Camera::moveUp(float deltaTime)
 {
-    // Vertical movement is controlled by jump.
+    baseHeight += movementSpeed * deltaTime;
+    position.y = baseHeight;
 }
 
 void Camera::moveDown(float deltaTime)
 {
-    // Vertical movement is controlled by jump and slide.
+    baseHeight -= movementSpeed * deltaTime;
+    position.y = baseHeight;
 }
 
 // ------------------------------------
@@ -149,56 +147,19 @@ void Camera::lookRight(float deltaTime)
 }
 
 // ------------------------------------
-// Lane switching
+// Lane functions (no longer needed)
 // ------------------------------------
 
 void Camera::switchLaneLeft()
 {
-    if (currentLane > 0)
-    {
-        currentLane--;
-
-        targetX = (currentLane - 1) * 4.0f;
-    }
 }
 
 void Camera::switchLaneRight()
 {
-    if (currentLane < 2)
-    {
-        currentLane++;
-
-        targetX = (currentLane - 1) * 4.0f;
-    }
 }
-
-// ------------------------------------
-// Smooth lane movement
-// ------------------------------------
 
 void Camera::updateLaneMovement(float deltaTime)
 {
-    float difference = targetX - position.x;
-
-    float step = laneChangeSpeed *
-        std::min(deltaTime, 0.05f);
-
-    if (std::abs(difference) <= step)
-    {
-        position.x = targetX;
-    }
-    else
-    {
-        position.x +=
-            (difference > 0.0f ? step : -step);
-    }
-
-    // Keep camera inside the road
-    position.x = glm::clamp(
-        position.x,
-        -4.0f,
-        4.0f
-    );
 }
 
 // ------------------------------------
@@ -207,7 +168,6 @@ void Camera::updateLaneMovement(float deltaTime)
 
 void Camera::startJump()
 {
-    // Cannot jump while jumping or sliding
     if (jumping || sliding)
         return;
 
@@ -221,7 +181,6 @@ void Camera::startJump()
 
 void Camera::startSlide()
 {
-    // Cannot slide while jumping or sliding
     if (jumping || sliding)
         return;
 
@@ -230,16 +189,12 @@ void Camera::startSlide()
 }
 
 // ------------------------------------
-// Update jump and slide movement
+// Update jump and slide
 // ------------------------------------
 
 void Camera::updateActionMovement(float deltaTime)
 {
     float verticalOffset = 0.0f;
-
-    // -------------------------
-    // Jump
-    // -------------------------
 
     if (jumping)
     {
@@ -254,16 +209,10 @@ void Camera::updateActionMovement(float deltaTime)
         }
         else
         {
-            // Smooth parabolic jump
             verticalOffset =
                 4.0f * jumpHeight * t * (1.0f - t);
         }
     }
-
-    // -------------------------
-    // Slide
-    // -------------------------
-
     else if (sliding)
     {
         slideTimer += deltaTime;
@@ -277,17 +226,14 @@ void Camera::updateActionMovement(float deltaTime)
         }
         else
         {
-            // Smooth slide transition
-            float slideAmount = std::sin(
-                glm::pi<float>() * t
-            );
+            float slideAmount =
+                std::sin(glm::pi<float>() * t);
 
             verticalOffset = -slideHeight * slideAmount;
         }
     }
 
-    // Apply vertical movement
-    position.y = cameraHeight + verticalOffset;
+    position.y = baseHeight + verticalOffset;
 }
 
 // ------------------------------------
@@ -318,7 +264,7 @@ glm::mat4 Camera::getViewMatrix()
 }
 
 // ------------------------------------
-// Get camera position
+// Camera position
 // ------------------------------------
 
 glm::vec3 Camera::getPosition()

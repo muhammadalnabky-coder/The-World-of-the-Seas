@@ -14,6 +14,7 @@ private:
     float movementSpeed;
     float yaw;
     float pitch;
+    float baseHeight;
 
     // Three lane system
     int currentLane;
