@@ -1,4 +1,5 @@
-#define LECTURE_TITLE "Skybox Test"
+
+#define LECTURE_TITLE "Underwater World"
 #define WINDOW_HEIGHT 720
 #define WINDOW_WIDTH 1280
 
@@ -7,7 +8,6 @@
 
 #include <glm/glm.hpp>
 #include <glm/gtc/matrix_transform.hpp>
-#include <glm/gtc/type_ptr.hpp>
 
 #include <filesystem>
 #include <iostream>
@@ -17,6 +17,7 @@
 #include "Skybox.h"
 #include "shader_program.h"
 #include "Camera.h"
+#include "Environment/Terrain.h"
 
 // --------------------------------------------------
 // Global camera and mouse state
@@ -67,7 +68,9 @@ void mouseCallback(GLFWwindow* window, double xpos, double ypos)
 void processInput(GLFWwindow* window, float deltaTime)
 {
     if (glfwGetKey(window, GLFW_KEY_ESCAPE) == GLFW_PRESS)
+    {
         glfwSetWindowShouldClose(window, true);
+    }
 
     // Forward / backward
     if (glfwGetKey(window, GLFW_KEY_W) == GLFW_PRESS)
@@ -97,19 +100,23 @@ void processInput(GLFWwindow* window, float deltaTime)
 
 int main(int argc, char* argv[])
 {
-    // Set working directory to executable directory.
+    // Set working directory to executable directory
     if (argc > 0)
     {
         std::error_code error;
+
         std::filesystem::path exePath =
             std::filesystem::absolute(argv[0], error).parent_path();
 
         if (!error && !exePath.empty())
+        {
             std::filesystem::current_path(exePath, error);
+        }
     }
 
     std::cout << "Working directory: "
-              << std::filesystem::current_path() << std::endl;
+              << std::filesystem::current_path()
+              << std::endl;
 
     // --------------------------------------------------
     // Initialize GLFW
@@ -146,7 +153,7 @@ int main(int argc, char* argv[])
     glfwSetFramebufferSizeCallback(window, windowResizeCallback);
     glfwSetCursorPosCallback(window, mouseCallback);
 
-    // Capture the mouse for free camera rotation.
+    // Capture mouse for free camera rotation
     glfwSetInputMode(window, GLFW_CURSOR, GLFW_CURSOR_DISABLED);
 
     // --------------------------------------------------
@@ -156,8 +163,10 @@ int main(int argc, char* argv[])
     if (!gladLoadGLLoader((GLADloadproc)glfwGetProcAddress))
     {
         std::cerr << "Failed to initialize GLAD." << std::endl;
+
         glfwDestroyWindow(window);
         glfwTerminate();
+
         return -1;
     }
 
@@ -167,7 +176,12 @@ int main(int argc, char* argv[])
 
     int framebufferWidth = WINDOW_WIDTH;
     int framebufferHeight = WINDOW_HEIGHT;
-    glfwGetFramebufferSize(window, &framebufferWidth, &framebufferHeight);
+
+    glfwGetFramebufferSize(
+        window,
+        &framebufferWidth,
+        &framebufferHeight
+    );
 
     glViewport(0, 0, framebufferWidth, framebufferHeight);
 
@@ -175,138 +189,219 @@ int main(int argc, char* argv[])
     glDepthFunc(GL_LESS);
 
     glEnable(GL_CULL_FACE);
-    glClearColor(0.0f, 0.0f, 0.0f, 1.0f);
 
-    // --------------------------------------------------
-    // Load Skybox shader
-    // --------------------------------------------------
-
-    ShaderProgram skyboxShader(
-        "Shaders/skybox.vert",
-        "Shaders/skybox.frag"
+    glClearColor(
+        0.0f,
+        0.0f,
+        0.0f,
+        1.0f
     );
 
-    if (skyboxShader.getError())
-    {
-        std::cerr << "Skybox shader failed." << std::endl;
-        glfwDestroyWindow(window);
-        glfwTerminate();
-        return -1;
-    }
-
     // --------------------------------------------------
-    // Cubemap images
-    // Keep the order expected by your Skybox class.
+    // Create OpenGL objects inside this scope
+    // They will be destroyed before the window closes.
     // --------------------------------------------------
 
-    std::vector<std::string> skyboxFaces =
     {
-        "Textures/Skybox/px (1).png",
-        "Textures/Skybox/nx (1).png",
-        "Textures/Skybox/py (1).png",
-        "Textures/Skybox/ny (1).png",
-        "Textures/Skybox/pz (1).png",
-        "Textures/Skybox/nz (1).png"
-    };
+        // --------------------------------------------------
+        // Load Skybox shader
+        // --------------------------------------------------
 
-    std::cout << "\nChecking skybox images...\n";
+        ShaderProgram skyboxShader(
+            "Shaders/skybox.vert",
+            "Shaders/skybox.frag"
+        );
 
-    bool allImagesFound = true;
+        // --------------------------------------------------
+        // Load Model shader
+        // --------------------------------------------------
 
-    for (const std::string& face : skyboxFaces)
-    {
-        if (std::filesystem::exists(face))
+        ShaderProgram modelShader(
+            "Shaders/Shader.vert",
+            "Shaders/Shader.frag"
+        );
+
+        if (skyboxShader.getError())
         {
-            std::cout << "[FOUND] " << face << std::endl;
+            std::cerr << "Skybox shader failed to load."
+                      << std::endl;
+        }
+        else if (modelShader.getError())
+        {
+            std::cerr << "Model shader failed to load."
+                      << std::endl;
         }
         else
         {
-            std::cerr << "[MISSING] " << face << std::endl;
-            allImagesFound = false;
+            // --------------------------------------------------
+            // Cubemap images
+            // --------------------------------------------------
+
+            std::vector<std::string> skyboxFaces =
+            {
+                "Textures/Skybox/px (1).png",
+                "Textures/Skybox/nx (1).png",
+                "Textures/Skybox/py (1).png",
+                "Textures/Skybox/ny (1).png",
+                "Textures/Skybox/pz (1).png",
+                "Textures/Skybox/nz (1).png"
+            };
+
+            std::cout << "\nChecking skybox images...\n";
+
+            bool allImagesFound = true;
+
+            for (const std::string& face : skyboxFaces)
+            {
+                if (std::filesystem::exists(face))
+                {
+                    std::cout << "[FOUND] "
+                              << face << std::endl;
+                }
+                else
+                {
+                    std::cerr << "[MISSING] "
+                              << face << std::endl;
+
+                    allImagesFound = false;
+                }
+            }
+
+            if (allImagesFound)
+            {
+                // --------------------------------------------------
+                // Create Skybox
+                // --------------------------------------------------
+
+                Skybox skybox(
+                    skyboxFaces,
+                    skyboxShader.getProgram()
+                );
+
+                // --------------------------------------------------
+                // Create Terrain
+                // --------------------------------------------------
+
+                Terrain terrain;
+
+                GLuint modelProgram =
+                    modelShader.getProgram();
+
+                // --------------------------------------------------
+                // Projection settings
+                // --------------------------------------------------
+
+                const float fieldOfView =
+                    glm::radians(45.0f);
+
+                const float nearPlane = 0.1f;
+                const float farPlane = 600.0f;
+
+                glm::mat4 projectionMatrix(1.0f);
+
+                if (framebufferHeight > 0)
+                {
+                    projectionMatrix = glm::perspective(
+                        fieldOfView,
+                        static_cast<float>(framebufferWidth) /
+                            static_cast<float>(framebufferHeight),
+                        nearPlane,
+                        farPlane
+                    );
+                }
+
+                // --------------------------------------------------
+                // Main render loop
+                // --------------------------------------------------
+
+                double lastFrameTime = glfwGetTime();
+
+                while (!glfwWindowShouldClose(window))
+                {
+                    double currentFrameTime = glfwGetTime();
+
+                    float deltaTime = static_cast<float>(
+                        currentFrameTime - lastFrameTime
+                    );
+
+                    lastFrameTime = currentFrameTime;
+
+                    // Prevent large movement jumps
+                    deltaTime = glm::min(deltaTime, 0.05f);
+
+                    glfwPollEvents();
+
+                    // Camera input
+                    processInput(window, deltaTime);
+
+                    // Update viewport and projection
+                    glfwGetFramebufferSize(
+                        window,
+                        &framebufferWidth,
+                        &framebufferHeight
+                    );
+
+                    if (framebufferWidth > 0 &&
+                        framebufferHeight > 0)
+                    {
+                        glViewport(
+                            0,
+                            0,
+                            framebufferWidth,
+                            framebufferHeight
+                        );
+
+                        projectionMatrix = glm::perspective(
+                            fieldOfView,
+                            static_cast<float>(framebufferWidth) /
+                                static_cast<float>(framebufferHeight),
+                            nearPlane,
+                            farPlane
+                        );
+                    }
+                    else
+                    {
+                        glfwWaitEvents();
+                        continue;
+                    }
+
+                    // Camera view matrix
+                    glm::mat4 viewMatrix =
+                        camera.getViewMatrix();
+
+                    // Clear screen
+                    glClear(
+                        GL_COLOR_BUFFER_BIT |
+                        GL_DEPTH_BUFFER_BIT
+                    );
+
+                    // Draw skybox first
+                    skybox.draw(
+                        viewMatrix,
+                        projectionMatrix
+                    );
+
+                    // Draw terrain after skybox
+                    terrain.draw(
+                        modelProgram,
+                        viewMatrix,
+                        projectionMatrix,
+                        camera.getPosition()
+                    );
+
+                    glfwSwapBuffers(window);
+                }
+            }
+            else
+            {
+                std::cerr << "Cannot start: Skybox images are missing."
+                          << std::endl;
+            }
         }
-    }
 
-    if (!allImagesFound)
-    {
-        std::cerr << "One or more Skybox images are missing." << std::endl;
-        glfwDestroyWindow(window);
-        glfwTerminate();
-        return -1;
-    }
-
-    // --------------------------------------------------
-    // Create Skybox
-    // --------------------------------------------------
-
-    Skybox skybox(
-        skyboxFaces,
-        skyboxShader.getProgram()
-    );
-
-    // --------------------------------------------------
-    // Projection settings
-    // --------------------------------------------------
-
-    const float fieldOfView = glm::radians(45.0f);
-    const float nearPlane = 0.1f;
-    const float farPlane = 600.0f;
-
-    glm::mat4 projectionMatrix = glm::perspective(
-        fieldOfView,
-        static_cast<float>(framebufferWidth) /
-            static_cast<float>(framebufferHeight),
-        nearPlane,
-        farPlane
-    );
-
-    // --------------------------------------------------
-    // Main render loop: Skybox only
-    // --------------------------------------------------
-
-    double lastFrameTime = glfwGetTime();
-
-    while (!glfwWindowShouldClose(window))
-    {
-        double currentFrameTime = glfwGetTime();
-
-        float deltaTime = static_cast<float>(
-            currentFrameTime - lastFrameTime
-        );
-
-        lastFrameTime = currentFrameTime;
-
-        // Avoid large movement jumps after a pause or window drag.
-        deltaTime = glm::min(deltaTime, 0.05f);
-
-        glfwPollEvents();
-
-        // Free camera controls.
-        processInput(window, deltaTime);
-
-        // Update viewport and projection if the window was resized.
-        glfwGetFramebufferSize(window, &framebufferWidth, &framebufferHeight);
-
-        if (framebufferHeight > 0 && framebufferWidth > 0)
-        {
-            glViewport(0, 0, framebufferWidth, framebufferHeight);
-
-            projectionMatrix = glm::perspective(
-                fieldOfView,
-                static_cast<float>(framebufferWidth) /
-                    static_cast<float>(framebufferHeight),
-                nearPlane,
-                farPlane
-            );
-        }
-
-        glm::mat4 viewMatrix = camera.getViewMatrix();
-
-        glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
-
-        // Draw the Skybox. No road, models, coins, HUD or other objects.
-        skybox.draw(viewMatrix, projectionMatrix);
-
-        glfwSwapBuffers(window);
+        // At this point:
+        // Terrain, Skybox, modelShader and skyboxShader
+        // are destroyed automatically while OpenGL context is alive.
     }
 
     // --------------------------------------------------

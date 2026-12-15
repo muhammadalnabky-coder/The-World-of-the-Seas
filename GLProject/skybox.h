@@ -1,4 +1,3 @@
-
 #pragma once
 
 #include "libs/glad_loader_docs.h"
@@ -8,30 +7,32 @@
 
 class Skybox
 {
-private:
-    // OpenGL objects
-    GLuint VAO;
-    GLuint VBO;
-    GLuint cubemapTexture;
-
-    // Shader program
-    GLuint shaderProgram;
-
-    // Functions
-    void setupCube();
-    GLuint loadCubemap(const std::vector<std::string>& faces);
-
 public:
-    // Constructor
     Skybox(
         const std::vector<std::string>& faces,
         GLuint shaderProgram
     );
 
-    // Draw function
-    void draw(const glm::mat4& view,
-              const glm::mat4& projection);
-
-    // Destructor
     ~Skybox();
+
+    // Prevent copying OpenGL resources
+    Skybox(const Skybox&) = delete;
+    Skybox& operator=(const Skybox&) = delete;
+
+    void draw(
+        const glm::mat4& view,
+        const glm::mat4& projection
+    );
+
+private:
+    GLuint VAO = 0;
+    GLuint VBO = 0;
+    GLuint cubemapTexture = 0;
+    GLuint shaderProgram = 0;
+
+    void setupCube();
+
+    GLuint loadCubemap(
+        const std::vector<std::string>& faces
+    );
 };

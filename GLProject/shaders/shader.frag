@@ -1,4 +1,3 @@
-
 #version 330 core
 
 in vec2 uvOut;
@@ -9,93 +8,75 @@ out vec4 FragColor;
 
 uniform sampler2D tex;
 
-// Lighting GLProject
-uniform vec4 light1_ambient = vec4(1.0);
-uniform vec4 light1_diffuse = vec4(1.0);
-uniform vec4 light1_specular = vec4(1.0);
-uniform vec3 light1_direction = vec3(-1.0);
+uniform vec4 light1_ambient;
+uniform vec4 light1_diffuse;
+uniform vec4 light1_specular;
+uniform vec3 light1_direction;
 
-uniform vec4 light2_ambient = vec4(1.0);
-uniform vec4 light2_diffuse = vec4(1.0);
-uniform vec4 light2_specular = vec4(1.0);
-uniform vec3 light2_position = vec3(-2.0, -2.0, -7.0);
+uniform vec4 light2_ambient;
+uniform vec4 light2_diffuse;
+uniform vec4 light2_specular;
+uniform vec3 light2_position;
 
-// Object color
-uniform bool useObjectColor = false;
-uniform vec4 objectColor = vec4(1.0);
+uniform bool useObjectColor;
+uniform vec4 objectColor;
 
-// Material
-uniform vec4 material_ambient = vec4(1.0);
-uniform vec4 material_diffuse = vec4(1.0);
-uniform vec4 material_specular = vec4(1.0);
+uniform vec4 material_ambient;
+uniform vec4 material_diffuse;
+uniform vec4 material_specular;
 
-uniform float shininess = 64.0;
-uniform vec3 cameraPos = vec3(0.0);
+uniform float shininess;
+uniform vec3 cameraPos;
 
-// Rendering options
-uniform bool transparent = false;
-uniform bool useWhiteColor = false;
-uniform bool useUnlitTexture = false;
+uniform bool transparent;
+uniform bool useWhiteColor;
+uniform bool useUnlitTexture;
 
-// Self-emission
-uniform bool useEmission = false;
-uniform vec3 emissionColor = vec3(1.0);
-uniform float emissionStrength = 1.0;
+uniform bool useEmission;
+uniform vec3 emissionColor;
+uniform float emissionStrength;
 
-// Ambient intensity
 const float ambientFactor = 0.15;
 
 void main()
 {
-    // White color mode for lane markings
     if (useWhiteColor)
     {
         FragColor = vec4(1.0);
         return;
     }
 
-    // Read texture
-    vec4 texColor = texture(tex, uvOut);
-
-    // Draw texture directly without lighting
-    if (useUnlitTexture)
-    {
-        FragColor = texColor;
-        return;
-    }
-
-    // Draw objects using a solid custom color
     if (useObjectColor)
     {
         FragColor = objectColor;
         return;
     }
 
-    // Surface normal
+    vec4 texColor = texture(tex, uvOut);
+
+    if (useUnlitTexture)
+    {
+        FragColor = texColor;
+        return;
+    }
+
     vec3 normal = normalize(normalOut);
 
-    // Correct normal direction for the back face
     if (!gl_FrontFacing)
-    {
         normal = -normal;
-    }
 
     vec3 viewDirection = normalize(cameraPos - posOut);
 
-    // Ambient lighting
     vec3 ambient =
-        ambientFactor *
-        0.5 *
+        ambientFactor * 0.5 *
         (light1_ambient.rgb + light2_ambient.rgb) *
         material_ambient.rgb *
         texColor.rgb;
 
-    // Directional light
     vec3 light1Direction = normalize(-light1_direction);
 
     float diffuse1 = max(
-        dot(normal, light1Direction),
-        0.0
+        dot(normal, light1Direction), 0.0
     );
 
     vec3 halfway1 = normalize(
@@ -118,14 +99,12 @@ void main()
         light1_specular.rgb *
         material_specular.rgb;
 
-    // Point light
     vec3 light2Direction = normalize(
         light2_position - posOut
     );
 
     float diffuse2 = max(
-        dot(normal, light2Direction),
-        0.0
+        dot(normal, light2Direction), 0.0
     );
 
     vec3 halfway2 = normalize(
@@ -148,7 +127,6 @@ void main()
         light2_specular.rgb *
         material_specular.rgb;
 
-    // Final lighting color
     vec3 finalColor =
         ambient +
         light1Result +
@@ -156,7 +134,6 @@ void main()
         light2Result +
         light2Specular;
 
-    // Add self-emission while preserving the texture colors
     if (useEmission)
     {
         finalColor +=
@@ -165,10 +142,8 @@ void main()
             emissionStrength;
     }
 
-    // Prevent colors from exceeding the display range
     finalColor = clamp(finalColor, 0.0, 1.0);
 
-    // Final pixel color
     FragColor = vec4(
         finalColor,
         transparent ? 0.7 : texColor.a
