@@ -6,6 +6,11 @@ in vec3 posOut;
 
 out vec4 FragColor;
 
+
+// Cliff texture color adjustment
+uniform bool useCliffTint;
+uniform vec3 cliffTint;
+uniform float cliffBrightness;
 uniform sampler2D tex;
 
 uniform vec4 light1_ambient;
@@ -52,8 +57,30 @@ void main()
         return;
     }
 
-    vec4 texColor = texture(tex, uvOut);
+    
+vec2 textureUV = uvOut;
 
+// عند مشاهدة الوجه الخلفي نعكس الخامة أفقياً
+// مع المحافظة على تكرار الخامة
+if (!gl_FrontFacing)
+{
+    float tile = floor(uvOut.x);
+    float localU = fract(uvOut.x);
+
+    textureUV.x = tile + (1.0 - localU);
+}
+
+vec4 texColor = texture(tex, textureUV);
+
+
+    if (useCliffTint)
+    {
+        texColor.rgb = clamp(
+            texColor.rgb * cliffTint * cliffBrightness,
+            0.0,
+            1.0
+        );
+    }
     if (useUnlitTexture)
     {
         FragColor = texColor;

@@ -18,7 +18,8 @@
 #include "shader_program.h"
 #include "Camera.h"
 #include "Environment/Terrain.h"
-
+#include "Environment/Rocks.h"
+#include "Environment/Cliff.h"
 // --------------------------------------------------
 // Global camera and mouse state
 // --------------------------------------------------
@@ -86,12 +87,12 @@ void processInput(GLFWwindow* window, float deltaTime)
     if (glfwGetKey(window, GLFW_KEY_D) == GLFW_PRESS)
         camera.moveRight(deltaTime);
 
-    // Up / down
+
     if (glfwGetKey(window, GLFW_KEY_E) == GLFW_PRESS)
-        camera.moveUp(deltaTime);
+        camera.lookUp(deltaTime);
 
     if (glfwGetKey(window, GLFW_KEY_Q) == GLFW_PRESS)
-        camera.moveDown(deltaTime);
+        camera.lookDown(deltaTime);
 }
 
 // --------------------------------------------------
@@ -286,6 +287,97 @@ int main(int argc, char* argv[])
 
                 GLuint modelProgram =
                     modelShader.getProgram();
+                // --------------------------------------------------
+                // Global lighting setup for all 3D objects
+                // --------------------------------------------------
+
+                glUseProgram(modelProgram);
+
+                // Directional light
+                glUniform4f(
+                    glGetUniformLocation(modelProgram, "light1_ambient"),
+                    0.45f, 0.45f, 0.48f, 1.0f
+                );
+
+                glUniform4f(
+                    glGetUniformLocation(modelProgram, "light1_diffuse"),
+                    0.85f, 0.88f, 0.90f, 1.0f
+                );
+
+                glUniform4f(
+                    glGetUniformLocation(modelProgram, "light1_specular"),
+                    0.25f, 0.25f, 0.25f, 1.0f
+                );
+
+                glUniform3f(
+                    glGetUniformLocation(modelProgram, "light1_direction"),
+                    -0.35f, -1.0f, -0.25f
+                );
+
+                // Second light near the cliff
+                glUniform4f(
+                    glGetUniformLocation(modelProgram, "light2_ambient"),
+                    0.30f, 0.38f, 0.42f, 1.0f
+                );
+
+                glUniform4f(
+                    glGetUniformLocation(modelProgram, "light2_diffuse"),
+                    0.75f, 0.85f, 0.90f, 1.0f
+                );
+
+                glUniform4f(
+                    glGetUniformLocation(modelProgram, "light2_specular"),
+                    0.20f, 0.25f, 0.28f, 1.0f
+                );
+
+                glUniform3f(
+                    glGetUniformLocation(modelProgram, "light2_position"),
+                    0.0f, 20.0f, -25.0f
+                );
+
+                // Default material values
+                glUniform4f(
+                    glGetUniformLocation(modelProgram, "material_ambient"),
+                    0.45f, 0.45f, 0.45f, 1.0f
+                );
+
+                glUniform4f(
+                    glGetUniformLocation(modelProgram, "material_diffuse"),
+                    0.85f, 0.85f, 0.85f, 1.0f
+                );
+
+                glUniform4f(
+                    glGetUniformLocation(modelProgram, "material_specular"),
+                    0.20f, 0.20f, 0.20f, 1.0f
+                );
+
+                glUniform1f(
+                    glGetUniformLocation(modelProgram, "shininess"),
+                    24.0f
+                );
+
+                // Default shader switches
+                glUniform1i(
+                    glGetUniformLocation(modelProgram, "useCliffTint"),
+                    GL_FALSE
+                );
+
+                glUniform1i(
+                    glGetUniformLocation(modelProgram, "useEmission"),
+                    GL_FALSE
+                );
+
+                glUniform1i(
+                    glGetUniformLocation(modelProgram, "useUnlitTexture"),
+                    GL_FALSE
+                );
+                
+                // --------------------------------------------------
+                // Create rocks;
+                // --------------------------------------------------
+                
+                Rocks rocks;
+                Cliff cliff;
 
                 // --------------------------------------------------
                 // Projection settings
@@ -334,6 +426,9 @@ int main(int argc, char* argv[])
                     // Camera input
                     processInput(window, deltaTime);
 
+                    // Update jump, slide and ground height.
+                    camera.updateActionMovement(deltaTime);
+
                     // Update viewport and projection
                     glfwGetFramebufferSize(
                         window,
@@ -375,14 +470,23 @@ int main(int argc, char* argv[])
                         GL_DEPTH_BUFFER_BIT
                     );
 
-                    // Draw skybox first
-                    skybox.draw(
+                    skybox.draw(viewMatrix, projectionMatrix);
+
+                    terrain.draw(
+                        modelProgram,
                         viewMatrix,
-                        projectionMatrix
+                        projectionMatrix,
+                        camera.getPosition()
                     );
 
-                    // Draw terrain after skybox
-                    terrain.draw(
+                    cliff.draw(
+                        modelProgram,
+                        viewMatrix,
+                        projectionMatrix,
+                        camera.getPosition()
+                    );
+
+                    rocks.draw(
                         modelProgram,
                         viewMatrix,
                         projectionMatrix,

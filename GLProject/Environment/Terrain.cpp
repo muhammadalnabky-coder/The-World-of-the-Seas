@@ -185,6 +185,13 @@ void Terrain::generateMesh()
             float x1 = x0 + STEP;
             float z1 = z0 + STEP;
 
+           const float CLIFF_EDGE_Z = -35.0f;
+           const float CLIFF_OVERLAP = 0.8f;
+
+            // Extend the sand slightly into the cliff edge.
+            if (z0 < CLIFF_EDGE_Z - CLIFF_OVERLAP)
+                continue;
+
             // Triangle 1: A, C, B
             addVertex(x0, z0);
             addVertex(x0, z1);
@@ -217,16 +224,7 @@ void Terrain::draw(
 
     glUseProgram(shaderProgram);
 
-    // Move the terrain with the camera horizontally.
-    // Keep the terrain height unchanged.
-    glm::mat4 model = glm::translate(
-        glm::mat4(1.0f),
-        glm::vec3(
-            cameraPosition.x,
-            0.0f,
-            cameraPosition.z
-        )
-    );
+    glm::mat4 model = glm::mat4(1.0f);
 
     GLint modelLoc =
         glGetUniformLocation(shaderProgram, "model");
@@ -287,6 +285,37 @@ void Terrain::draw(
     glUniform1i(textureLoc, 0);
     
     terrainModel->draw();
+
+    // Draw the same terrain again as the abyss floor.
+    glm::mat4 abyssModel = glm::translate(
+        glm::mat4(1.0f),
+        glm::vec3(0.0f, -32.0f, -40.5f)
+    );
+
+    // Flip it along Z and reduce its vertical variation.
+    abyssModel = glm::scale(
+        abyssModel,
+        glm::vec3(1.0f, 0.20f, -1.0f)
+    );
+
+    // Update the model matrix.
+    glUniformMatrix4fv(
+        modelLoc,
+        1,
+        GL_FALSE,
+        glm::value_ptr(abyssModel)
+    );
+
+    // Negative Z scale reverses triangle winding.
+    GLint previousFrontFace;
+    glGetIntegerv(GL_FRONT_FACE, &previousFrontFace);
+
+    glFrontFace(GL_CW);
+
+    terrainModel->draw();
+
+    // Restore the previous winding mode.
+    glFrontFace(previousFrontFace);
 
     glBindTexture(GL_TEXTURE_2D, 0);
 }

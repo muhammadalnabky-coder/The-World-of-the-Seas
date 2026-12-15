@@ -6,14 +6,40 @@
 #include <algorithm>
 #include <cmath>
 
+static float getGroundHeight(float x, float z)
+{
+    return
+        0.8f * std::sin(0.12f * x) *
+        std::cos(0.12f * z)
+        +
+        0.3f * std::sin(0.25f * z);
+}
+
+void Camera::updateGroundHeight()
+{
+    // Preserve current jump or slide offset.
+    float verticalOffset = position.y - baseHeight;
+
+    // Keep the camera 1.5 units above the terrain.
+    baseHeight =
+        getGroundHeight(position.x, position.z)
+        + cameraHeight;
+
+    position.y = baseHeight + verticalOffset;
+}
 // ------------------------------------
 // Constructor
 // ------------------------------------
 
 Camera::Camera()
 {
-    position = glm::vec3(0.0f, cameraHeight, 5.0f);
+    position = glm::vec3(
+        0.0f,
+        getGroundHeight(0.0f, 5.0f) + cameraHeight,
+        5.0f
+    );
 
+    baseHeight = position.y;
     front = glm::vec3(0.0f, 0.0f, -1.0f);
     up = glm::vec3(0.0f, 1.0f, 0.0f);
 
@@ -23,8 +49,6 @@ Camera::Camera()
     yaw = -90.0f;
     pitch = 0.0f;
 
-    // Free movement
-    baseHeight = cameraHeight;
 
     // Jump and slide states
     jumping = false;
@@ -77,49 +101,54 @@ void Camera::rotate(float xOffset, float yOffset)
 // ------------------------------------
 // Forward and backward movement
 // ------------------------------------
-
 void Camera::moveForwardDistance(float distance)
 {
-    position += front * distance;
+    // Ignore the vertical component of the viewing direction.
+    glm::vec3 horizontalFront =
+        glm::normalize(glm::vec3(front.x, 0.0f, front.z));
 
-    // Keep base height synchronized
-    baseHeight = position.y;
+    glm::vec3 nextPosition = position + horizontalFront * distance;
+
+    // Keep the player inside the terrain and away from the cliff edge.
+    nextPosition.x = glm::clamp(nextPosition.x, -49.0f, 49.0f);
+    nextPosition.z = glm::clamp(nextPosition.z, -36.5f, 49.0f);
+
+    position.x = nextPosition.x;
+    position.z = nextPosition.z;
+
+    updateGroundHeight();
 }
-
-// ------------------------------------
-// Horizontal movement
-// ------------------------------------
 
 void Camera::moveRight(float deltaTime)
 {
+    glm::vec3 horizontalFront =
+        glm::normalize(glm::vec3(front.x, 0.0f, front.z));
+
     glm::vec3 right =
-        glm::normalize(glm::cross(front, up));
+        glm::normalize(glm::cross(horizontalFront, up));
 
     position += right * movementSpeed * deltaTime;
+
+    position.x = glm::clamp(position.x, -49.0f, 49.0f);
+    position.z = glm::clamp(position.z, -33.5f, 49.0f);
+
+    updateGroundHeight();
 }
 
 void Camera::moveLeft(float deltaTime)
 {
+    glm::vec3 horizontalFront =
+        glm::normalize(glm::vec3(front.x, 0.0f, front.z));
+
     glm::vec3 right =
-        glm::normalize(glm::cross(front, up));
+        glm::normalize(glm::cross(horizontalFront, up));
 
     position -= right * movementSpeed * deltaTime;
-}
 
-// ------------------------------------
-// Vertical movement
-// ------------------------------------
+    position.x = glm::clamp(position.x, -49.0f, 49.0f);
+    position.z = glm::clamp(position.z, -33.5f, 49.0f);
 
-void Camera::moveUp(float deltaTime)
-{
-    baseHeight += movementSpeed * deltaTime;
-    position.y = baseHeight;
-}
-
-void Camera::moveDown(float deltaTime)
-{
-    baseHeight -= movementSpeed * deltaTime;
-    position.y = baseHeight;
+    updateGroundHeight();
 }
 
 // ------------------------------------

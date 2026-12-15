@@ -44,7 +44,8 @@ private:
     float slideTimer;
 
     void updateCameraDirection();
-
+    
+    void updateGroundHeight();
 public:
     Camera();
 
