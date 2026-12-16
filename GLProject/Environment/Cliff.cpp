@@ -23,7 +23,7 @@ Cliff::Cliff()
     generateCliff();
     generateSecondCliff();
 
-    if (!loadRockTexture("Textures/rock.jpg"))
+    if (!loadRockTexture("Textures/rock.png"))
     {
         std::cerr << "Failed to load cliff rock texture!"
                   << std::endl;
@@ -47,76 +47,206 @@ Cliff::~Cliff()
 // =====================================================
 // الواجهة العميقة الثانية
 // =====================================================
+
 void Cliff::generateSecondCliff()
 {
     std::vector<glm::vec3> positions;
     std::vector<glm::vec2> uvs;
     std::vector<glm::vec3> normals;
 
-    const int columns = 100;
-    const int rows = 16;
+    // عدد المقاطع على امتداد الهاوية
+    const int columns = 220;
 
-    const float startX = -50.0f;
-    const float endX = 50.0f;
+    // عدد التقسيمات الرأسية لكل جدار
+    const int rows = 12;
 
-    const float cliffZ = -63.0f;
-    const float bottomY = -32.0f;
+    // بداية الشق عند الحافة الأمامية
+    const float startZ = -35.0f;
 
-    for (int x = 0; x < columns; x++)
+    // امتداد الجانبين إلى مسافة بعيدة
+    const float endZ = -450.0f;
+
+    const float bottomY = -102.0f;
+
+    auto addTriangle =
+        [&](const glm::vec3& a,
+            const glm::vec2& uvA,
+            const glm::vec3& b,
+            const glm::vec2& uvB,
+            const glm::vec3& c,
+            const glm::vec2& uvC,
+            const glm::vec3& normal)
     {
-        for (int y = 0; y < rows; y++)
+        positions.push_back(a);
+        positions.push_back(b);
+        positions.push_back(c);
+
+        uvs.push_back(uvA);
+        uvs.push_back(uvB);
+        uvs.push_back(uvC);
+
+        normals.push_back(normal);
+        normals.push_back(normal);
+        normals.push_back(normal);
+    };
+
+    // إنشاء الجدارين: الأيسر والأيمن
+    for (int side = 0; side < 2; side++)
+    {
+        const float sideSign = (side == 0) ? -1.0f : 1.0f;
+
+        // اتجاه العمودي نحو داخل الهاوية
+        glm::vec3 inwardNormal =
+            (side == 0)
+            ? glm::vec3(1.0f, 0.0f, 0.0f)
+            : glm::vec3(-1.0f, 0.0f, 0.0f);
+
+        for (int i = 0; i < columns; i++)
         {
-            float u0 = (float)x / columns;
-            float u1 = (float)(x + 1) / columns;
+            float t0 = (float)i / columns;
+            float t1 = (float)(i + 1) / columns;
 
-            float v0 = (float)y / rows;
-            float v1 = (float)(y + 1) / rows;
+            float z0 = startZ + (endZ - startZ) * t0;
+            float z1 = startZ + (endZ - startZ) * t1;
 
-            auto vertex = [&](float u, float v)
+            // تضييق تدريجي للهاوية باتجاه العمق
+            float width0 =
+                0.7f + 49.3f * std::pow(1.0f - t0, 0.88f);
+
+            float width1 =
+                0.7f + 49.3f * std::pow(1.0f - t1, 0.88f);
+
+            // تقليل التعرجات تدريجياً مع ابتعاد الهاوية
+            float roughness0 = std::sin(3.14159265f * t0);
+            float roughness1 = std::sin(3.14159265f * t1);
+
+            // تعرجات مختلفة لكل جانب
+            float noise0 =
+                roughness0 *
+                (
+                    1.25f * std::sin(z0 * 0.105f + side * 1.7f)
+                    + 0.55f * std::sin(z0 * 0.27f + side * 2.4f)
+                    + 0.30f * std::sin(z0 * 0.51f + side)
+                );
+
+            float noise1 =
+                roughness1 *
+                (
+                    1.25f * std::sin(z1 * 0.105f + side * 1.7f)
+                    + 0.55f * std::sin(z1 * 0.27f + side * 2.4f)
+                    + 0.30f * std::sin(z1 * 0.51f + side)
+                );
+
+            float x0 = sideSign * width0 + noise0;
+            float x1 = sideSign * width1 + noise1;
+
+            // ارتفاع الحافة يتبع تضاريس الرمل
+            float topY0 =
+                getCliffGroundHeight(x0, z0)
+                - 0.15f
+                + 0.12f * std::sin(z0 * 0.18f + side);
+
+            float topY1 =
+                getCliffGroundHeight(x1, z1)
+                - 0.15f
+                + 0.12f * std::sin(z1 * 0.18f + side);
+
+            // إضافة نتوءات صخرية صغيرة على الحافة
+            topY0 += roughness0 *
+                (
+                    0.18f * std::sin(z0 * 0.42f)
+                    + 0.10f * std::sin(z0 * 0.83f + side)
+                );
+
+            topY1 += roughness1 *
+                (
+                    0.18f * std::sin(z1 * 0.42f)
+                    + 0.10f * std::sin(z1 * 0.83f + side)
+                );
+
+            // تقسيم الجدار رأسياً
+            for (int row = 0; row < rows; row++)
             {
-                float worldX = startX + (endX - startX) * u;
+                float v0 = (float)row / rows;
+                float v1 = (float)(row + 1) / rows;
 
-                float topY =
-                    getCliffGroundHeight(worldX, cliffZ)
-                    - 1.0f
-                    + 0.25f * std::sin(worldX * 0.4f)
-                    + 0.12f * std::sin(worldX * 0.9f);
+                glm::vec3 nearTop(
+                    x0,
+                    topY0 + (bottomY - topY0) * v0,
+                    z0
+                );
 
-                float worldY = topY + (bottomY - topY) * v;
+                glm::vec3 farTop(
+                    x1,
+                    topY1 + (bottomY - topY1) * v0,
+                    z1
+                );
 
-                float worldZ =
-                    cliffZ
-                    + 0.15f * std::sin(worldX * 0.3f + v * 3.0f);
+                glm::vec3 nearBottom(
+                    x0,
+                    topY0 + (bottomY - topY0) * v1,
+                    z0
+                );
 
-                return glm::vec3(worldX, worldY, worldZ);
-            };
+                glm::vec3 farBottom(
+                    x1,
+                    topY1 + (bottomY - topY1) * v1,
+                    z1
+                );
 
-            glm::vec3 bl = vertex(u0, v1);
-            glm::vec3 br = vertex(u1, v1);
-            glm::vec3 tl = vertex(u0, v0);
-            glm::vec3 tr = vertex(u1, v0);
+                float u0 = t0 * 18.0f;
+                float u1 = t1 * 18.0f;
 
-            glm::vec3 normal(0.0f, 0.0f, 1.0f);
+                float texV0 = v0 * 3.0f;
+                float texV1 = v1 * 3.0f;
 
-            auto add = [&](glm::vec3 p, glm::vec2 uv)
-            {
-                positions.push_back(p);
-                uvs.push_back(uv);
-                normals.push_back(normal);
-            };
+                glm::vec2 uvNearTop(u0, texV0);
+                glm::vec2 uvFarTop(u1, texV0);
+                glm::vec2 uvNearBottom(u0, texV1);
+                glm::vec2 uvFarBottom(u1, texV1);
 
-            add(bl, glm::vec2(u0 * 5.0f, v1 * 3.0f));
-            add(br, glm::vec2(u1 * 5.0f, v1 * 3.0f));
-            add(tl, glm::vec2(u0 * 5.0f, v0 * 3.0f));
+                if (side == 0)
+                {
+                    // الجدار الأيسر: وجهه نحو داخل الهاوية
+                    addTriangle(
+                        farBottom, uvFarBottom,
+                        farTop, uvFarTop,
+                        nearBottom, uvNearBottom,
+                        inwardNormal
+                    );
 
-            add(br, glm::vec2(u1 * 5.0f, v1 * 3.0f));
-            add(tr, glm::vec2(u1 * 5.0f, v0 * 3.0f));
-            add(tl, glm::vec2(u0 * 5.0f, v0 * 3.0f));
+                    addTriangle(
+                        farTop, uvFarTop,
+                        nearTop, uvNearTop,
+                        nearBottom, uvNearBottom,
+                        inwardNormal
+                    );
+                }
+                else
+                {
+                    // الجدار الأيمن: وجهه نحو داخل الهاوية
+                    addTriangle(
+                        nearBottom, uvNearBottom,
+                        farTop, uvFarTop,
+                        farBottom, uvFarBottom,
+                        inwardNormal
+                    );
+
+                    addTriangle(
+                        nearBottom, uvNearBottom,
+                        nearTop, uvNearTop,
+                        farTop, uvFarTop,
+                        inwardNormal
+                    );
+                }
+            }
         }
     }
 
     secondCliffModel = std::make_unique<TexturedModel>(
-        positions, uvs, normals
+        positions,
+        uvs,
+        normals
     );
 }
 

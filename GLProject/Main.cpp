@@ -10,6 +10,7 @@
 #include <glm/gtc/matrix_transform.hpp>
 
 #include <filesystem>
+#include <fstream>
 #include <iostream>
 #include <string>
 #include <vector>
@@ -20,6 +21,8 @@
 #include "Environment/Terrain.h"
 #include "Environment/Rocks.h"
 #include "Environment/Cliff.h"
+#include "Environment/Seaweed.h"
+
 // --------------------------------------------------
 // Global camera and mouse state
 // --------------------------------------------------
@@ -73,26 +76,64 @@ void processInput(GLFWwindow* window, float deltaTime)
         glfwSetWindowShouldClose(window, true);
     }
 
-    // Forward / backward
     if (glfwGetKey(window, GLFW_KEY_W) == GLFW_PRESS)
         camera.moveForwardDistance(5.0f * deltaTime);
 
     if (glfwGetKey(window, GLFW_KEY_S) == GLFW_PRESS)
         camera.moveForwardDistance(-5.0f * deltaTime);
 
-    // Left / right
     if (glfwGetKey(window, GLFW_KEY_A) == GLFW_PRESS)
         camera.moveLeft(deltaTime);
 
     if (glfwGetKey(window, GLFW_KEY_D) == GLFW_PRESS)
         camera.moveRight(deltaTime);
 
-
     if (glfwGetKey(window, GLFW_KEY_E) == GLFW_PRESS)
         camera.lookUp(deltaTime);
 
     if (glfwGetKey(window, GLFW_KEY_Q) == GLFW_PRESS)
         camera.lookDown(deltaTime);
+}
+
+// --------------------------------------------------
+// Check actual fragment shader file
+// --------------------------------------------------
+
+void checkFragmentShaderFile()
+{
+    std::cout << "\n--- CHECKING ACTUAL SHADER FILE ---\n";
+
+    std::string shaderPath = "Shaders/Shader.frag";
+
+    std::cout << "Shader absolute path: "
+              << std::filesystem::absolute(shaderPath)
+              << '\n';
+
+    std::ifstream shaderFile(shaderPath);
+
+    if (!shaderFile.is_open())
+    {
+        std::cout << "ERROR: Cannot open Shader.frag\n";
+    }
+    else
+    {
+        std::string line;
+        int lineNumber = 0;
+
+        while (std::getline(shaderFile, line))
+        {
+            ++lineNumber;
+
+            if (line.find("useAlphaCutout") != std::string::npos ||
+                line.find("alphaCutoff") != std::string::npos)
+            {
+                std::cout << lineNumber << ": "
+                          << line << '\n';
+            }
+        }
+    }
+
+    std::cout << "--- END CHECK ---\n\n";
 }
 
 // --------------------------------------------------
@@ -118,6 +159,9 @@ int main(int argc, char* argv[])
     std::cout << "Working directory: "
               << std::filesystem::current_path()
               << std::endl;
+
+    // Check the exact fragment shader file before loading shaders.
+    checkFragmentShaderFile();
 
     // --------------------------------------------------
     // Initialize GLFW
@@ -154,7 +198,6 @@ int main(int argc, char* argv[])
     glfwSetFramebufferSizeCallback(window, windowResizeCallback);
     glfwSetCursorPosCallback(window, mouseCallback);
 
-    // Capture mouse for free camera rotation
     glfwSetInputMode(window, GLFW_CURSOR, GLFW_CURSOR_DISABLED);
 
     // --------------------------------------------------
@@ -191,16 +234,10 @@ int main(int argc, char* argv[])
 
     glEnable(GL_CULL_FACE);
 
-    glClearColor(
-        0.0f,
-        0.0f,
-        0.0f,
-        1.0f
-    );
+    glClearColor(0.0f, 0.0f, 0.0f, 1.0f);
 
     // --------------------------------------------------
-    // Create OpenGL objects inside this scope
-    // They will be destroyed before the window closes.
+    // OpenGL objects scope
     // --------------------------------------------------
 
     {
@@ -287,8 +324,9 @@ int main(int argc, char* argv[])
 
                 GLuint modelProgram =
                     modelShader.getProgram();
+
                 // --------------------------------------------------
-                // Global lighting setup for all 3D objects
+                // Global lighting setup
                 // --------------------------------------------------
 
                 glUseProgram(modelProgram);
@@ -371,21 +409,20 @@ int main(int argc, char* argv[])
                     glGetUniformLocation(modelProgram, "useUnlitTexture"),
                     GL_FALSE
                 );
-                
+
                 // --------------------------------------------------
-                // Create rocks;
+                // Create scene objects
                 // --------------------------------------------------
-                
+
                 Rocks rocks;
                 Cliff cliff;
+                Seaweed seaweed;
 
                 // --------------------------------------------------
                 // Projection settings
                 // --------------------------------------------------
 
-                const float fieldOfView =
-                    glm::radians(45.0f);
-
+                const float fieldOfView = glm::radians(45.0f);
                 const float nearPlane = 0.1f;
                 const float farPlane = 600.0f;
 
@@ -418,15 +455,12 @@ int main(int argc, char* argv[])
 
                     lastFrameTime = currentFrameTime;
 
-                    // Prevent large movement jumps
                     deltaTime = glm::min(deltaTime, 0.05f);
 
                     glfwPollEvents();
 
-                    // Camera input
                     processInput(window, deltaTime);
 
-                    // Update jump, slide and ground height.
                     camera.updateActionMovement(deltaTime);
 
                     // Update viewport and projection
@@ -470,8 +504,10 @@ int main(int argc, char* argv[])
                         GL_DEPTH_BUFFER_BIT
                     );
 
+                    // Draw skybox
                     skybox.draw(viewMatrix, projectionMatrix);
 
+                    // Draw terrain
                     terrain.draw(
                         modelProgram,
                         viewMatrix,
@@ -479,6 +515,7 @@ int main(int argc, char* argv[])
                         camera.getPosition()
                     );
 
+                    // Draw cliff
                     cliff.draw(
                         modelProgram,
                         viewMatrix,
@@ -486,7 +523,16 @@ int main(int argc, char* argv[])
                         camera.getPosition()
                     );
 
+                    // Draw rocks
                     rocks.draw(
+                        modelProgram,
+                        viewMatrix,
+                        projectionMatrix,
+                        camera.getPosition()
+                    );
+
+                    // Draw seaweed
+                    seaweed.draw(
                         modelProgram,
                         viewMatrix,
                         projectionMatrix,
@@ -498,14 +544,11 @@ int main(int argc, char* argv[])
             }
             else
             {
-                std::cerr << "Cannot start: Skybox images are missing."
-                          << std::endl;
+                std::cerr
+                    << "Cannot start: Skybox images are missing."
+                    << std::endl;
             }
         }
-
-        // At this point:
-        // Terrain, Skybox, modelShader and skyboxShader
-        // are destroyed automatically while OpenGL context is alive.
     }
 
     // --------------------------------------------------

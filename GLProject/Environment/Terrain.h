@@ -4,7 +4,27 @@
 #include "libs/glad_loader_docs.h"
 #include <glm/glm.hpp>
 #include <memory>
+#include <cmath>
 #include "../textured_model.h"
+
+// عرض الهاوية عند كل نقطة على امتداد العمق
+static float getAbyssWidth(float t)
+{
+    return 0.7f + 49.3f * std::pow(1.0f - t, 0.88f);
+}
+
+// مستوى عمق أرضية الهاوية
+// غيّر -55.0f إلى -70.0f أو -90.0f لزيادة العمق
+static constexpr float ABYSS_DEPTH = -55.0f;
+
+// ارتفاع أرضية الهاوية مع تموجات بسيطة
+static float getAbyssFloorHeight(float x, float z)
+{
+    return ABYSS_DEPTH
+        + 0.18f * std::sin(x * 0.16f)
+        * std::cos(z * 0.09f)
+        + 0.08f * std::sin(z * 0.23f);
+}
 
 class Terrain
 {
@@ -24,9 +44,12 @@ public:
 
 private:
     std::unique_ptr<TexturedModel> terrainModel;
+    std::unique_ptr<TexturedModel> abyssFloorModel;
 
     GLuint sandTexture = 0;
 
     void generateMesh();
+    void generateAbyssFloor();
+
     bool loadSandTexture(const char* path);
 };

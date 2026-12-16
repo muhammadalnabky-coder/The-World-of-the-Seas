@@ -40,6 +40,8 @@ uniform bool useUnlitTexture;
 uniform bool useEmission;
 uniform vec3 emissionColor;
 uniform float emissionStrength;
+uniform bool useAlphaCutout;
+uniform float alphaCutoff;
 
 const float ambientFactor = 0.15;
 
@@ -72,6 +74,17 @@ if (!gl_FrontFacing)
 
 vec4 texColor = texture(tex, textureUV);
 
+// حذف البكسلات الشفافة والخلفية البيضاء
+if (useAlphaCutout)
+{
+    if (texColor.a < 0.5)
+        discard;
+
+    if (texColor.r > 0.92 &&
+        texColor.g > 0.92 &&
+        texColor.b > 0.92)
+        discard;
+}
 
     if (useCliffTint)
     {

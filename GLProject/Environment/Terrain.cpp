@@ -43,8 +43,9 @@ static glm::vec3 getTerrainNormal(float x, float z)
 Terrain::Terrain()
 {
     generateMesh();
+    generateAbyssFloor();
 
-    loadSandTexture("Textures/Terrain/sand1.jpg");
+    loadSandTexture("Textures/Terrain/sand.png");
 }
 
 // Destructor
@@ -61,7 +62,6 @@ bool Terrain::loadSandTexture(const char* path)
     int height = 0;
     int channels = 0;
 
-    // Flip the image vertically for terrain UV coordinates.
     stbi_set_flip_vertically_on_load(true);
 
     unsigned char* data = stbi_load(
@@ -72,7 +72,6 @@ bool Terrain::loadSandTexture(const char* path)
         STBI_rgb_alpha
     );
 
-    // Restore the setting used by the skybox.
     stbi_set_flip_vertically_on_load(false);
 
     if (!data)
@@ -144,7 +143,7 @@ bool Terrain::loadSandTexture(const char* path)
     return true;
 }
 
-// Generate terrain mesh
+// Generate normal terrain mesh
 void Terrain::generateMesh()
 {
     std::vector<glm::vec3> positions;
@@ -185,19 +184,18 @@ void Terrain::generateMesh()
             float x1 = x0 + STEP;
             float z1 = z0 + STEP;
 
-           const float CLIFF_EDGE_Z = -35.0f;
-           const float CLIFF_OVERLAP = 0.8f;
+            const float CLIFF_EDGE_Z = -35.0f;
+            const float CLIFF_OVERLAP = 0.8f;
 
-            // Extend the sand slightly into the cliff edge.
             if (z0 < CLIFF_EDGE_Z - CLIFF_OVERLAP)
                 continue;
 
-            // Triangle 1: A, C, B
+            // Triangle 1
             addVertex(x0, z0);
             addVertex(x0, z1);
             addVertex(x1, z0);
 
-            // Triangle 2: B, C, D
+            // Triangle 2
             addVertex(x1, z0);
             addVertex(x0, z1);
             addVertex(x1, z1);
@@ -211,7 +209,148 @@ void Terrain::generateMesh()
     );
 }
 
-// Draw terrain
+// Generate abyss floor
+void Terrain::generateAbyssFloor()
+{
+    std::vector<glm::vec3> positions;
+    std::vector<glm::vec2> uvs;
+    std::vector<glm::vec3> normals;
+
+    const int columns = 220;
+    const int rows = 24;
+
+    const float startZ = -35.0f;
+    const float endZ = -450.0f;
+
+    const float margin = 0.15f;
+
+    // Calculate the same irregular wall boundary used by Cliff.cpp.
+    auto getWallX = [](int side, float t, float z)
+    {
+        const float sideSign =
+            (side == 0) ? -1.0f : 1.0f;
+
+        const float width = getAbyssWidth(t);
+
+        const float roughness =
+            std::sin(3.14159265f * t);
+
+        const float noise =
+            roughness *
+            (
+                1.25f * std::sin(z * 0.105f + side * 1.7f)
+                + 0.55f * std::sin(z * 0.27f + side * 2.4f)
+                + 0.30f * std::sin(z * 0.51f + side)
+            );
+
+        return sideSign * width + noise;
+    };
+
+    // Calculate the normal of the wavy abyss floor.
+    auto getFloorNormal = [](float x, float z)
+    {
+        const float dx =
+            0.0288f *
+            std::cos(x * 0.16f) *
+            std::cos(z * 0.09f);
+
+        const float dz =
+            -0.0162f *
+            std::sin(x * 0.16f) *
+            std::sin(z * 0.09f)
+            +
+            0.0184f * std::cos(z * 0.23f);
+
+        return glm::normalize(
+            glm::vec3(-dx, 1.0f, -dz)
+        );
+    };
+
+    // Add one vertex to the mesh.
+    auto addVertex = [&](float x, float z)
+    {
+        const float y = getAbyssFloorHeight(x, z);
+
+        positions.emplace_back(x, y, z);
+
+        uvs.emplace_back(
+            x * 0.15f,
+            z * 0.08f
+        );
+
+        normals.push_back(getFloorNormal(x, z));
+    };
+
+    // Generate the floor grid.
+    for (int i = 0; i < columns; i++)
+    {
+        const float t0 =
+            static_cast<float>(i) / columns;
+
+        const float t1 =
+            static_cast<float>(i + 1) / columns;
+
+        const float z0 =
+            startZ + (endZ - startZ) * t0;
+
+        const float z1 =
+            startZ + (endZ - startZ) * t1;
+
+        const float left0 =
+            getWallX(0, t0, z0) + margin;
+
+        const float right0 =
+            getWallX(1, t0, z0) - margin;
+
+        const float left1 =
+            getWallX(0, t1, z1) + margin;
+
+        const float right1 =
+            getWallX(1, t1, z1) - margin;
+
+        for (int j = 0; j < rows; j++)
+        {
+            const float s0 =
+                static_cast<float>(j) / rows;
+
+            const float s1 =
+                static_cast<float>(j + 1) / rows;
+
+            // Four corners of the current floor quad.
+            const float x00 =
+                left0 + (right0 - left0) * s0;
+
+            const float x01 =
+                left0 + (right0 - left0) * s1;
+
+            const float x10 =
+                left1 + (right1 - left1) * s0;
+
+            const float x11 =
+                left1 + (right1 - left1) * s1;
+
+            // First triangle.
+            // All vertices are ordered to face upward.
+            addVertex(x00, z0);
+            addVertex(x01, z0);
+            addVertex(x10, z1);
+
+            // Second triangle.
+            // This completes the same rectangular quad.
+            addVertex(x01, z0);
+            addVertex(x11, z1);
+            addVertex(x10, z1);
+        }
+    }
+
+    abyssFloorModel = std::make_unique<TexturedModel>(
+        std::move(positions),
+        std::move(uvs),
+        std::move(normals)
+    );
+}
+
+// Draw terrain and abyss floor
 void Terrain::draw(
     GLuint shaderProgram,
     const glm::mat4& view,
@@ -219,7 +358,7 @@ void Terrain::draw(
     const glm::vec3& cameraPosition
 )
 {
-    if (!terrainModel || shaderProgram == 0 || sandTexture == 0)
+    if (shaderProgram == 0 || sandTexture == 0)
         return;
 
     glUseProgram(shaderProgram);
@@ -274,48 +413,32 @@ void Terrain::draw(
         glm::value_ptr(cameraPosition)
     );
 
-    // Use the sand texture instead of object color.
     glUniform1i(useColorLoc, GL_FALSE);
     glUniform1i(useTextureLoc, GL_TRUE);
 
-    // Bind sand texture to texture unit 0.
     glActiveTexture(GL_TEXTURE0);
     glBindTexture(GL_TEXTURE_2D, sandTexture);
 
     glUniform1i(textureLoc, 0);
-    
-    terrainModel->draw();
 
-    // Draw the same terrain again as the abyss floor.
-    glm::mat4 abyssModel = glm::translate(
-        glm::mat4(1.0f),
-        glm::vec3(0.0f, -32.0f, -40.5f)
-    );
+    // Draw normal terrain only once.
+    if (terrainModel)
+    {
+        terrainModel->draw();
+    }
 
-    // Flip it along Z and reduce its vertical variation.
-    abyssModel = glm::scale(
-        abyssModel,
-        glm::vec3(1.0f, 0.20f, -1.0f)
-    );
+    // Draw the complete independent abyss floor.
+    if (abyssFloorModel)
+    {
+        glUniformMatrix4fv(
+            modelLoc,
+            1,
+            GL_FALSE,
+            glm::value_ptr(model)
+        );
 
-    // Update the model matrix.
-    glUniformMatrix4fv(
-        modelLoc,
-        1,
-        GL_FALSE,
-        glm::value_ptr(abyssModel)
-    );
-
-    // Negative Z scale reverses triangle winding.
-    GLint previousFrontFace;
-    glGetIntegerv(GL_FRONT_FACE, &previousFrontFace);
-
-    glFrontFace(GL_CW);
-
-    terrainModel->draw();
-
-    // Restore the previous winding mode.
-    glFrontFace(previousFrontFace);
+        abyssFloorModel->draw();
+    }
 
     glBindTexture(GL_TEXTURE_2D, 0);
 }
