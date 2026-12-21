@@ -1,4 +1,3 @@
-
 #version 330 core
 
 layout(location = 0) in vec3 pos;
@@ -24,26 +23,43 @@ void main()
 
     if (useSeaweedSway)
     {
-        // ارتفاع قاعدة العشب عن سطح الرمل.
-        float groundHeight =
-            0.8 * sin(0.12 * pos.x) * cos(0.12 * pos.z)
-            + 0.3 * sin(0.25 * pos.z);
+        // Calculate the ground height.
+        float groundHeight;
 
+        if (pos.z < -35.0)
+        {
+            // Abyss floor height.
+            groundHeight =
+                -55.0
+                + 0.18 * sin(pos.x * 0.16)
+                * cos(pos.z * 0.09)
+                + 0.08 * sin(pos.z * 0.23);
+        }
+        else
+        {
+            // Normal terrain height.
+            groundHeight =
+                0.8 * sin(0.12 * pos.x)
+                * cos(0.12 * pos.z)
+                + 0.3 * sin(0.25 * pos.z);
+        }
+
+        // Calculate height above the ground.
         float heightAboveGround =
             max(pos.y - groundHeight, 0.0);
 
-        // الحركة تزداد تدريجياً باتجاه قمة العشب.
+        // Movement increases toward the seaweed top.
         float heightFactor =
             clamp(heightAboveGround / 2.5, 0.0, 1.5);
 
-        // اتجاه التيار الرئيسي.
+        // Main water current.
         float currentWave = sin(
             seaweedTime * 0.85
             + pos.x * 0.045
             + pos.z * 0.035
         );
 
-        // تيار ثانوي أبطأ يضيف حركة طبيعية.
+        // Secondary slower current.
         float slowWave = sin(
             seaweedTime * 0.48
             + pos.x * 0.025
@@ -51,38 +67,41 @@ void main()
             + 1.2
         );
 
-        // تغير خفيف في اتجاه التيار.
+        // Slight variation in current direction.
         float sideWave = cos(
             seaweedTime * 0.65
             + pos.x * 0.035
             + pos.z * 0.055
         );
 
-        // دمج التيارات.
+        // Combine currents.
         float sway =
-            currentWave * 0.72
-            + slowWave * 0.18;
+            currentWave * 2.72
+            + slowWave * 0.518;
 
-        // الحركة الأفقية.
+        // Horizontal movement.
         animatedPosition.x +=
             sway * 0.32 * heightFactor;
 
         animatedPosition.z +=
-            sideWave * 0.010 * heightFactor;
+            sideWave * 0.10 * heightFactor;
 
-        // حركة رأس العشب العمودية خفيفة جداً.
+        // Very slight vertical movement.
         animatedPosition.y +=
-            abs(sway) * 0.025 * heightFactor;
+            abs(sway) * 0.25 * heightFactor;
     }
 
+    // Transform animated position to world space.
     vec4 worldPosition =
         model * vec4(animatedPosition, 1.0);
 
+    // Transform to clip space.
     gl_Position =
         perspective * view * worldPosition;
 
     posOut = worldPosition.xyz;
 
+    // Transform normal to world space.
     normalOut = normalize(
         mat3(transpose(inverse(model))) * normal
     );

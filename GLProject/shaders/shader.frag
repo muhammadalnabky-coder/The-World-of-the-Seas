@@ -1,3 +1,4 @@
+
 #version 330 core
 
 in vec2 uvOut;
@@ -6,11 +7,10 @@ in vec3 posOut;
 
 out vec4 FragColor;
 
-
-// Cliff texture color adjustment
 uniform bool useCliffTint;
 uniform vec3 cliffTint;
 uniform float cliffBrightness;
+
 uniform sampler2D tex;
 
 uniform vec4 light1_ambient;
@@ -40,6 +40,7 @@ uniform bool useUnlitTexture;
 uniform bool useEmission;
 uniform vec3 emissionColor;
 uniform float emissionStrength;
+
 uniform bool useAlphaCutout;
 uniform float alphaCutoff;
 
@@ -53,47 +54,57 @@ void main()
         return;
     }
 
+    // Object color path.
+    // Emission is now applied before returning.
     if (useObjectColor)
     {
-        FragColor = objectColor;
+        vec3 finalObjectColor = objectColor.rgb;
+
+        if (useEmission)
+        {
+            finalObjectColor +=
+                emissionColor * emissionStrength;
+        }
+
+        finalObjectColor = clamp(
+            finalObjectColor,
+            0.0,
+            1.0
+        );
+
+        FragColor = vec4(
+            finalObjectColor,
+            objectColor.a
+        );
+
         return;
     }
 
-    
-vec2 textureUV = uvOut;
+    vec2 textureUV = uvOut;
 
-// عند مشاهدة الوجه الخلفي نعكس الخامة أفقياً
-// مع المحافظة على تكرار الخامة
-if (!gl_FrontFacing)
-{
-    float tile = floor(uvOut.x);
-    float localU = fract(uvOut.x);
+    vec4 texColor = texture(
+        tex,
+        textureUV
+    );
 
-    textureUV.x = tile + (1.0 - localU);
-}
-
-vec4 texColor = texture(tex, textureUV);
-
-// حذف البكسلات الشفافة والخلفية البيضاء
-if (useAlphaCutout)
-{
-    if (texColor.a < 0.5)
-        discard;
-
-    if (texColor.r > 0.92 &&
-        texColor.g > 0.92 &&
-        texColor.b > 0.92)
-        discard;
-}
+    if (useAlphaCutout)
+    {
+        if (texColor.a < alphaCutoff)
+            discard;
+    }
 
     if (useCliffTint)
     {
         texColor.rgb = clamp(
-            texColor.rgb * cliffTint * cliffBrightness,
+            texColor.rgb *
+            cliffTint *
+            cliffBrightness,
             0.0,
             1.0
         );
     }
+
+    // Draw texture without lighting.
     if (useUnlitTexture)
     {
         FragColor = texColor;
@@ -105,7 +116,9 @@ if (useAlphaCutout)
     if (!gl_FrontFacing)
         normal = -normal;
 
-    vec3 viewDirection = normalize(cameraPos - posOut);
+    vec3 viewDirection = normalize(
+        cameraPos - posOut
+    );
 
     vec3 ambient =
         ambientFactor * 0.5 *
@@ -113,10 +126,13 @@ if (useAlphaCutout)
         material_ambient.rgb *
         texColor.rgb;
 
-    vec3 light1Direction = normalize(-light1_direction);
+    vec3 light1Direction = normalize(
+        -light1_direction
+    );
 
     float diffuse1 = max(
-        dot(normal, light1Direction), 0.0
+        dot(normal, light1Direction),
+        0.0
     );
 
     vec3 halfway1 = normalize(
@@ -144,7 +160,8 @@ if (useAlphaCutout)
     );
 
     float diffuse2 = max(
-        dot(normal, light2Direction), 0.0
+        dot(normal, light2Direction),
+        0.0
     );
 
     vec3 halfway2 = normalize(
@@ -182,10 +199,17 @@ if (useAlphaCutout)
             emissionStrength;
     }
 
-    finalColor = clamp(finalColor, 0.0, 1.0);
+    finalColor = clamp(
+        finalColor,
+        0.0,
+        1.0
+    );
+
+    float finalAlpha =
+        transparent ? 0.7 : texColor.a;
 
     FragColor = vec4(
         finalColor,
-        transparent ? 0.7 : texColor.a
+        finalAlpha
     );
 }

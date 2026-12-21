@@ -14,6 +14,7 @@
 #include <glm/glm.hpp>
 #include <glm/gtc/type_ptr.hpp>
 #include <glm/gtc/matrix_transform.hpp>
+#include "Terrain.h"
 
 
 static constexpr float PI = 3.14159265f;
@@ -27,6 +28,11 @@ static float getRockGroundHeight(float x, float z)
         std::cos(0.12f * z)
         +
         0.3f * std::sin(0.25f * z);
+}
+
+static float getAbyssRockGroundHeight(float x, float z)
+{
+    return getAbyssFloorHeight(x, z);
 }
 
 
@@ -395,11 +401,11 @@ void Rocks::generateRocks()
     std::uniform_real_distribution<float> angleDist(-0.75f, 0.75f);
     std::uniform_real_distribution<float> yawDist(0.0f, 2.0f * PI);
 
-    std::uniform_real_distribution<float> seedDist(0.0f, 100.0f);
+    std::uniform_real_distribution<float> seedDist(0.0f, 500.0f);
     std::uniform_real_distribution<float> offsetDist(-2.0f, 2.0f);
 
-    std::uniform_int_distribution<int> clusterSizeDist(2, 4);
-    std::uniform_int_distribution<int> stackChanceDist(0, 99);
+    std::uniform_int_distribution<int> clusterSizeDist(2, 90);
+    std::uniform_int_distribution<int> stackChanceDist(10, 99);
 
 
     // --------------------------------------------------
@@ -459,8 +465,8 @@ void Rocks::generateRocks()
 
     std::vector<ClusterPosition> placedClusters;
 
-    const int CLUSTER_COUNT = 24;
-    const int MAX_ATTEMPTS = 500;
+    const int CLUSTER_COUNT = 240;
+    const int MAX_ATTEMPTS = 600;
 
     for (int clusterIndex = 0;
          clusterIndex < CLUSTER_COUNT;
@@ -604,6 +610,209 @@ void Rocks::generateRocks()
             }
         }
     }
+
+
+    // --------------------------------------------------
+    // Generate rocks inside the abyss.
+    // Existing normal-terrain rocks remain unchanged.
+    // --------------------------------------------------
+
+    std::uniform_real_distribution<float> abyssZDist(
+        -445.0f, -38.0f
+    );
+
+    std::uniform_real_distribution<float> abyssSideDist(
+        -1.0f, 1.0f
+    );
+
+    const int ABYSS_CLUSTER_COUNT = 100;
+
+    for (int i = 0; i < ABYSS_CLUSTER_COUNT; i++)
+    {
+        // Choose a random depth along the abyss.
+        float z = abyssZDist(rng);
+
+        // Convert Z position into the abyss progress value.
+        float t = (-35.0f - z) / (-35.0f + 450.0f);
+
+        t = glm::clamp(t, 0.0f, 1.0f);
+
+        // Calculate the approximate abyss width.
+        float width = getAbyssWidth(t);
+
+        // Keep enough space for the rock near the walls.
+        float safeWidth = width - 1.2f;
+
+        if (safeWidth <= 0.35f)
+            continue;
+
+        // Choose a random horizontal position.
+        //float x = abyssSideDist(rng) * safeWidth;
+
+        float side = (stackChanceDist(rng) < 50) ? -1.0f : 1.0f;
+
+        float edgeDistance = std::uniform_real_distribution<float>(
+            0.5f, 3.5f
+        )(rng);
+
+        float x = side * (width - edgeDistance);
+
+        // Match the exact irregular boundaries of Cliff.cpp.
+        float roughness = std::sin(PI * t);
+
+        auto getAbyssWallX = [&](int side)
+        {
+            float sideSign = (side == 0) ? -1.0f : 1.0f;
+
+            float noise = roughness * (
+                1.25f * std::sin(z * 0.105f + side * 1.7f)
+                + 0.55f * std::sin(z * 0.27f + side * 2.4f)
+                + 0.30f * std::sin(z * 0.51f + side)
+            );
+
+            return sideSign * width + noise;
+        };
+
+        float leftBoundary = getAbyssWallX(0) + 1.0f;
+        float rightBoundary = getAbyssWallX(1) - 1.0f;
+
+        if (leftBoundary >= rightBoundary)
+            continue;
+
+        x = glm::clamp(x, leftBoundary, rightBoundary);
+
+        // Get the actual floor height at this position.
+        float groundY =
+            getAbyssRockGroundHeight(x, z) - 0.12f;
+
+        // Use smaller rocks deeper in the abyss.
+        float depthFactor = t;
+
+        float radius = radiusDist(rng);
+
+        radius *= glm::mix(1.50f, 7.85f, depthFactor);
+
+        // Main rock.
+        float mainHeight = createClusterRock(
+            x,
+            z,
+            groundY,
+            radius,
+            seedDist(rng)
+        );
+
+        // --------------------------------------------------
+        // Add rocks attached to the left and right abyss walls.
+        // Some parts of the rocks will intersect the walls.
+        // --------------------------------------------------
+
+        if (width > 3.0f && stackChanceDist(rng) < 70)
+        {
+            // Make rocks slightly smaller deeper in the abyss.
+            float edgeRadius = radiusDist(rng)
+                * glm::mix(1.15f, 0.75f, depthFactor);
+
+            // Actual irregular wall positions.
+            float leftWall = getAbyssWallX(0);
+            float rightWall = getAbyssWallX(1);
+
+            // Move rock centers slightly inside the abyss.
+            // This makes them look embedded in the walls.
+            float leftRockX = leftWall + edgeRadius * 0.60f;
+            float rightRockX = rightWall - edgeRadius * 0.60f;
+
+            float edgeGroundY = getAbyssRockGroundHeight(x, z) - 0.12f;
+
+            // Left wall rock.
+            createClusterRock(
+                leftRockX,
+                z,
+                edgeGroundY,
+                edgeRadius,
+                seedDist(rng)
+            );
+
+            // Sometimes add a rock on the right wall too.
+            if (stackChanceDist(rng) < 65)
+            {
+                createClusterRock(
+                    rightRockX,
+                    z,
+                    edgeGroundY,
+                    edgeRadius * 0.85f,
+                    seedDist(rng)
+                );
+            }
+        }
+        // Add nearby smaller rocks when the abyss is wide enough.
+        if (width > 5.0f)
+        {
+            int sideRockCount = clusterSizeDist(rng) - 1;
+
+            for (int j = 0; j < sideRockCount; j++)
+            {
+                float angle = yawDist(rng);
+
+                float distance = radius * 0.85f;
+
+                float sideX =
+                    x + std::cos(angle) * distance;
+
+                float sideZ =
+                    z + std::sin(angle) * distance;
+
+                // Recalculate the local width at the side rock depth.
+                float sideT =
+                    (-35.0f - sideZ) / 415.0f;
+
+                sideT = glm::clamp(sideT, 0.0f, 1.0f);
+
+                float sideWidth = getAbyssWidth(sideT);
+
+                float sideSafeWidth = sideWidth - 1.0f;
+
+                if (sideSafeWidth <= 0.25f)
+                    continue;
+
+                sideX = glm::clamp(
+                    sideX,
+                    -sideSafeWidth,
+                    sideSafeWidth
+                );
+
+                float sideGround =
+                    getAbyssRockGroundHeight(sideX, sideZ) - 0.12f;
+
+                float sideRadius = radiusDist(rng) * 0.55f;
+
+                createClusterRock(
+                    sideX,
+                    sideZ,
+                    sideGround,
+                    sideRadius,
+                    seedDist(rng)
+                );
+            }
+        }
+
+        // Occasionally place a smaller rock on top of the main rock.
+        if (stackChanceDist(rng) < 30)
+        {
+            float stackRadius = radius * 0.55f;
+
+            float stackBaseY =
+                groundY + mainHeight * 0.58f;
+
+            createClusterRock(
+                x + offsetDist(rng) * 0.15f,
+                z + offsetDist(rng) * 0.15f,
+                stackBaseY,
+                stackRadius,
+                seedDist(rng)
+            );
+        }
+    }
+
 
 
     // Create one combined mesh for all rocks.

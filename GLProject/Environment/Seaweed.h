@@ -1,4 +1,3 @@
-
 #pragma once
 
 #include "libs/glad_loader_docs.h"
@@ -26,8 +25,7 @@ public:
     );
 
 private:
-    // أربعة أنواع مختلفة من الأعشاب البحرية.
-    static constexpr int SPECIES_COUNT = 4;
+    static constexpr int SPECIES_COUNT = 12;
 
     std::array<
         std::unique_ptr<TexturedModel>,
