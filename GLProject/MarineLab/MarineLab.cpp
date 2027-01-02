@@ -304,7 +304,6 @@ void MarineLab::appendCorridor(std::vector<LabVertex>& out,
     glm::vec3 dir = diff / length;
 
     glm::vec3 up = (std::abs(dir.y) > 0.99f) ? glm::vec3(1, 0, 0) : glm::vec3(0, 1, 0);
-    // ترتيب الضرب يحافظ على اتجاه الأوجه الصحيح مع GL_CULL_FACE
     glm::vec3 right = glm::normalize(glm::cross(up, dir));
     glm::vec3 orthoUp = glm::cross(dir, right);
 
@@ -341,7 +340,6 @@ void MarineLab::appendCorridor(std::vector<LabVertex>& out,
         }
     }
 
-    // أرضية مستوية للمشي
     appendOrientedBox(out, mid - orthoUp * 1.8f, {2.8f, 0.2f, length + 0.4f}, basis, 0.25f);
 }
 
@@ -381,7 +379,6 @@ void MarineLab::buildRoomWithPortals(std::vector<LabVertex>& out,
     const float bottomY = room.center.y - halfY;
     const float topY = room.center.y + halfY;
 
-    // الأرضية والسقف
     appendBox(out, {room.center.x, bottomY, room.center.z}, {room.size.x, thickness, room.size.z});
     if (room.name == "BioDomeBase") {
         appendRoofWithHole(out, {room.center.x, topY, room.center.z}, room.size.x, room.size.z, thickness, 5.65f, 32);
@@ -389,7 +386,6 @@ void MarineLab::buildRoomWithPortals(std::vector<LabVertex>& out,
         appendBox(out, {room.center.x, topY, room.center.z}, {room.size.x, thickness, room.size.z});
     }
 
-    // أحزمة خارجية على شكل إطار، لا تقطع داخل الغرفة
     auto ring = [&](float y, float h, float over) {
         const float depth = (over - thickness) * 0.5f + 0.05f;
         const float w = room.size.x + over;
@@ -400,10 +396,9 @@ void MarineLab::buildRoomWithPortals(std::vector<LabVertex>& out,
         }
     };
     ring(bottomY, 0.54f, 1.1f);
-    ring(bottomY + 4.3f, 0.36f, 0.88f);   // فوق الأبواب
+    ring(bottomY + 4.3f, 0.36f, 0.88f);
     ring(topY - 0.35f, 0.62f, 1.265f);
 
-    // أضلاع رأسية إضافية على الواجهتين الأمامية والخلفية
     const float ribOffsetsX[2] = {-room.size.x * 0.28f, room.size.x * 0.28f};
     for (float rx : ribOffsetsX) {
         appendBox(trimOut, {room.center.x + rx, room.center.y, room.center.z + halfZ + 0.14f},
@@ -412,7 +407,6 @@ void MarineLab::buildRoomWithPortals(std::vector<LabVertex>& out,
                   {0.34f, room.size.y - 0.8f, 0.34f});
     }
 
-    // أعمدة زاوية وركائز ارتكاز نحو القاع مع قواعد
     const float colW = thickness + 0.68f;
     const float stiltDrop = 6.1f;
     const float stiltH = room.size.y + stiltDrop;
@@ -427,10 +421,9 @@ void MarineLab::buildRoomWithPortals(std::vector<LabVertex>& out,
         }
     }
 
-    // الجدران: كل جدار بلا باب أو ممر يحصل على نافذة
     auto wall = [&](const glm::vec3& offset, float len, bool alongX, bool corridor, bool door) {
         const glm::vec3 c = room.center + offset;
-        const float sill = thickness * 0.5f; // سماكة الأرضية فوق قاعدة الجدار
+        const float sill = thickness * 0.5f;
         if (corridor)
             appendWallWithDoorOpening(out, trimOut, c, len, room.size.y, thickness, 2.8f, 3.6f + sill, alongX);
         else if (door)
@@ -439,7 +432,6 @@ void MarineLab::buildRoomWithPortals(std::vector<LabVertex>& out,
             appendWallWithWindowOpening(out, trimOut, c, len, room.size.y, thickness, 4.0f, 2.2f, 1.4f, alongX);
     };
     if (room.name == "ControlRoom") {
-        // باب في الوسط ونافذة على كل جانب (+Z)
         const float z = room.center.z + halfZ;
         appendWallWithDoorOpening(out, trimOut, {room.center.x, room.center.y, z}, 3.0f, room.size.y,
                                   thickness, 2.4f, 3.2f + thickness * 0.5f, true);
@@ -449,11 +441,11 @@ void MarineLab::buildRoomWithPortals(std::vector<LabVertex>& out,
             appendBox(out, {room.center.x + s * 6.1f, room.center.y, z}, {3.8f, room.size.y, thickness});
         }
     } else {
-        wall({0.0f, 0.0f, halfZ}, room.size.x, true, portals.frontCorridor, portals.frontDoor); // +Z
+        wall({0.0f, 0.0f, halfZ}, room.size.x, true, portals.frontCorridor, portals.frontDoor);
     }
-    wall({0.0f, 0.0f, -halfZ}, room.size.x, true,  portals.backCorridor,  false);             // -Z
-    wall({ halfX, 0.0f, 0.0f}, room.size.z, false, portals.rightCorridor, false);             // +X
-    wall({-halfX, 0.0f, 0.0f}, room.size.z, false, portals.leftCorridor,  false);             // -X
+    wall({0.0f, 0.0f, -halfZ}, room.size.x, true,  portals.backCorridor,  false);
+    wall({ halfX, 0.0f, 0.0f}, room.size.z, false, portals.rightCorridor, false);
+    wall({-halfX, 0.0f, 0.0f}, room.size.z, false, portals.leftCorridor,  false);
 }
 
 void MarineLab::buildRoom(std::vector<LabVertex>& out,
@@ -486,13 +478,9 @@ void MarineLab::build(float seaFloorY) {
     structureVerts.reserve(24000);
     trimVerts.reserve(20000);
 
-    // ControlRoom: باب أمامي + ممرات مفتوحة يمين ويسار وخلف
     RoomPortals controlPortals{true, false, true, true, true, false};
-    // BioDomeBase: باب أمامي + نافذة يمين + ممر مفتوح يسار
     RoomPortals bioPortals{true, true, false, true, false, false};
-    // SubBay: باب أمامي + ممر مفتوح من الأمام (+Z)
     RoomPortals subPortals{true, false, false, false, false, true};
-    // LaunchPlatform: باب أمامي + ممر مفتوح يمين (+X)
     RoomPortals launchPortals{true, false, true, false, false, false};
 
     buildRoomWithPortals(structureVerts, trimVerts, m_rooms[0], wallT, controlPortals);
@@ -500,7 +488,6 @@ void MarineLab::build(float seaFloorY) {
     buildRoomWithPortals(structureVerts, trimVerts, m_rooms[2], wallT, subPortals);
     buildRoomWithPortals(structureVerts, trimVerts, m_rooms[3], wallT, launchPortals);
 
-    // تسجيل الفتحات الموجودة فعلاً (مفيد للأبواب المتحركة والتصادم)
     const RoomPortals portals[4] = {controlPortals, bioPortals, subPortals, launchPortals};
     for (int i = 0; i < 4; ++i) {
         const RoomBounds& r = m_rooms[i];
@@ -528,7 +515,6 @@ void MarineLab::build(float seaFloorY) {
                               {2.2f, 2.2f, wallT}});
     }
 
-    // الممرات: محورها على ارتفاع 1.7 فوق أرضية كل غرفة
     auto axis = [&](const RoomBounds& r, float dx, float dz) {
         return glm::vec3(r.center.x + dx,
                          r.center.y - r.size.y * 0.5f + wallT * 0.5f + 1.7f,
@@ -539,7 +525,7 @@ void MarineLab::build(float seaFloorY) {
         {axis(m_rooms[0], 0.0f, -7.0f), axis(m_rooms[2], 0.0f,  8.0f)},
         {axis(m_rooms[0], -8.0f, 0.0f), axis(m_rooms[3],  8.0f, 0.0f)}};
     const std::size_t corridorStart = structureVerts.size();
-    std::vector<std::size_t> plateEnds; // نهاية رؤوس أرضية كل ممر
+    std::vector<std::size_t> plateEnds;
     for (const auto& l : links) {
         appendCorridor(structureVerts, trimVerts, l[0], l[1], 2.2f, 18, 4);
         plateEnds.push_back(structureVerts.size());
@@ -549,7 +535,6 @@ void MarineLab::build(float seaFloorY) {
 
     const std::size_t corridorEnd = structureVerts.size();
 
-    // ألواح الأبواب (مغلقة): 36 رأساً لكل باب بترتيب أبواب m_openings
     m_doors.clear();
     std::vector<LabVertex> doorVerts;
     for (const auto& o : m_openings) {
@@ -562,7 +547,6 @@ void MarineLab::build(float seaFloorY) {
     }
     uploadBuffer(doorVerts, m_doorVao, m_doorVbo, m_doorVertexCount);
 
-    // منصة الإطلاق والغوص الخارجية أمام باب القسم الرابع
     {
         const RoomBounds& l = m_rooms[3];
         const float x = l.center.x;
@@ -570,7 +554,6 @@ void MarineLab::build(float seaFloorY) {
         const float z = l.center.z + l.size.z * 0.5f;
         const float top = y + wallT * 0.5f;
         appendBox(structureVerts, {x, y, z + 6.0f}, {16.0f, wallT, 12.0f});
-        // الدرابزين والركائز
         appendBox(trimVerts, {x, top + 1.1f, z + 11.9f}, {16.0f, 0.12f, 0.12f});
         for (int i = 0; i <= 8; ++i) {
             appendBox(trimVerts, {x - 7.9f + i * 1.975f, top + 0.55f, z + 11.9f}, {0.12f, 1.1f, 0.12f});
@@ -584,19 +567,16 @@ void MarineLab::build(float seaFloorY) {
         }
     }
 
-    // فرز المثلثات حسب اتجاه الوجه: أرضية، سقف، جدران X، جدران Z
     std::vector<LabVertex> shaded[4];
     for (std::size_t i = 0; i + 2 < structureVerts.size(); i += 3) {
         const glm::vec3& n = structureVerts[i].normal;
         int k = std::abs(n.x) > std::abs(n.z) ? 2 : 3;
         if (i >= corridorStart && i < corridorEnd) {
-            // الأنبوب بلون واحد، وأرضيته (آخر 36 رأساً) بلون الأرضيات
             k = 3;
             for (std::size_t end : plateEnds) {
                 if (i >= end - 36 && i < end) k = 0;
             }
         } else if (n.y > 0.7f) {
-            // الأسطح العلوية المرتفعة هي أسقف خارجية وليست أرضيات
             k = structureVerts[i].position.y < baseY + 2.0f ? 0 : 3;
         } else if (n.y < -0.7f) {
             k = 1;
@@ -687,10 +667,10 @@ void MarineLab::draw(unsigned int shaderProgramID) const {
 
     if (m_structureVao != 0 && m_structureVertexCount > 0) {
         const glm::vec3 shades[4] = {
-            {0.36f, 0.33f, 0.30f},  // الأرضيات
-            {0.66f, 0.76f, 0.84f},  // الأسقف
-            {0.38f, 0.54f, 0.66f},  // جدران باتجاه X
-            {0.48f, 0.65f, 0.77f}   // جدران باتجاه Z
+            {0.36f, 0.33f, 0.30f},
+            {0.66f, 0.76f, 0.84f},
+            {0.38f, 0.54f, 0.66f},
+            {0.48f, 0.65f, 0.77f}
         };
         glBindVertexArray(m_structureVao);
         int first = 0;
