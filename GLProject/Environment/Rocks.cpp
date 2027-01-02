@@ -16,11 +16,8 @@
 #include <glm/gtc/matrix_transform.hpp>
 #include "Terrain.h"
 
-
 static constexpr float PI = 3.14159265f;
 
-
-// Same terrain height formula used by Terrain.cpp
 static float getRockGroundHeight(float x, float z)
 {
     return
@@ -43,19 +40,17 @@ static bool isInsideMarineLab(float x, float z, float pad)
                z >= minZ - pad && z <= maxZ + pad;
     };
 
-    if (inRect( -8.0f,   8.0f,  -7.0f,   7.0f)) return true; // ControlRoom
-    if (inRect( 21.0f,  35.0f,  -7.0f,   7.0f)) return true; // BioDomeBase
-    if (inRect( -9.0f,   9.0f, -36.0f, -20.0f)) return true; // SubBay
-    if (inRect(-36.0f, -20.0f,  -8.0f,  20.0f)) return true; // LaunchPlatform + deck
-    if (inRect(  8.0f,  21.0f,  -3.0f,   3.0f)) return true; // Corridor right
-    if (inRect(-20.0f,  -8.0f,  -3.0f,   3.0f)) return true; // Corridor left
-    if (inRect( -3.0f,   3.0f, -20.0f,  -7.0f)) return true; // Corridor back
+    if (inRect(-8.0f, 8.0f, -7.0f, 7.0f)) return true;
+    if (inRect(21.0f, 35.0f, -7.0f, 7.0f)) return true;
+    if (inRect(-9.0f, 9.0f, -36.0f, -20.0f)) return true;
+    if (inRect(-36.0f, -20.0f, -8.0f, 20.0f)) return true;
+    if (inRect(8.0f, 21.0f, -3.0f, 3.0f)) return true;
+    if (inRect(-20.0f, -8.0f, -3.0f, 3.0f)) return true;
+    if (inRect(-3.0f, 3.0f, -20.0f, -7.0f)) return true;
 
     return false;
 }
 
-
-// Load rock texture
 bool Rocks::loadRockTexture(const char* path)
 {
     int width = 0;
@@ -133,16 +128,12 @@ bool Rocks::loadRockTexture(const char* path)
     return true;
 }
 
-
-// Generate rocks
 void Rocks::generateRocks()
 {
     std::vector<glm::vec3> positions;
     std::vector<glm::vec2> uvs;
     std::vector<glm::vec3> normals;
 
-
-    // Add triangle with outward-facing flat normal.
     auto addTriangle = [&](
         glm::vec3 a,
         glm::vec3 b,
@@ -158,14 +149,12 @@ void Rocks::generateRocks()
 
         glm::vec3 triangleCenter = (a + b + c) / 3.0f;
 
-        // Ensure the normal points outward.
         if (glm::dot(normal, triangleCenter - center) < 0.0f)
         {
             std::swap(b, c);
             normal = -normal;
         }
 
-        // Texture projection based on face direction.
         glm::vec2 uvA, uvB, uvC;
 
         if (std::abs(normal.y) >= std::abs(normal.x) &&
@@ -201,11 +190,6 @@ void Rocks::generateRocks()
         normals.push_back(normal);
     };
 
-
-    // --------------------------------------------------
-    // Create one irregular, independently rotated rock.
-    // --------------------------------------------------
-
     auto addRock = [&](
         float cx,
         float cz,
@@ -218,14 +202,12 @@ void Rocks::generateRocks()
     {
         const int SEGMENTS = 9;
 
-        // Pivot is near the middle of the rock.
         glm::vec3 pivot(
             cx,
             baseY + height * 0.5f,
             cz
         );
 
-        // Apply scale and rotations before translation.
         glm::mat4 transform(1.0f);
 
         transform = glm::translate(transform, pivot);
@@ -250,15 +232,12 @@ void Rocks::generateRocks()
 
         transform = glm::scale(transform, scale);
 
-
-        // Transform a local point into world coordinates.
         auto transformPoint = [&](const glm::vec3& p)
         {
             return glm::vec3(
                 transform * glm::vec4(p, 1.0f)
             );
         };
-
 
         glm::vec3 transformedCenter = pivot;
 
@@ -274,8 +253,6 @@ void Rocks::generateRocks()
             )
         );
 
-
-        // Three irregular rings create a less uniform shape.
         std::vector<glm::vec3> lowerRing;
         std::vector<glm::vec3> middleRing;
         std::vector<glm::vec3> upperRing;
@@ -306,7 +283,6 @@ void Rocks::generateRocks()
                     + 0.17f * std::cos(i * 2.4f + seed + 2.0f)
                 );
 
-            // Each ring has a slightly different center.
             float lowerOffsetX =
                 radius * 0.04f * std::sin(seed);
 
@@ -321,7 +297,6 @@ void Rocks::generateRocks()
 
             float upperOffsetZ =
                 radius * 0.15f * std::sin(seed * 0.8f);
-
 
             glm::vec3 lowerPoint(
                 lowerOffsetX + std::cos(angle) * lowerRadius,
@@ -349,13 +324,10 @@ void Rocks::generateRocks()
             upperRing.push_back(transformPoint(upperPoint));
         }
 
-
-        // Connect all rings.
         for (int i = 0; i < SEGMENTS; i++)
         {
             int next = (i + 1) % SEGMENTS;
 
-            // Bottom.
             addTriangle(
                 bottomCenter,
                 lowerRing[next],
@@ -363,7 +335,6 @@ void Rocks::generateRocks()
                 transformedCenter
             );
 
-            // Lower to middle.
             addTriangle(
                 lowerRing[i],
                 lowerRing[next],
@@ -378,7 +349,6 @@ void Rocks::generateRocks()
                 transformedCenter
             );
 
-            // Middle to upper.
             addTriangle(
                 middleRing[i],
                 middleRing[next],
@@ -402,11 +372,6 @@ void Rocks::generateRocks()
         }
     };
 
-
-    // --------------------------------------------------
-    // Random generators.
-    // --------------------------------------------------
-
     std::mt19937 rng(2026);
 
     std::uniform_real_distribution<float> xDist(-190.0f, 190.0f);
@@ -425,12 +390,6 @@ void Rocks::generateRocks()
     std::uniform_int_distribution<int> clusterSizeDist(2, 90);
     std::uniform_int_distribution<int> stackChanceDist(10, 99);
 
-
-    // --------------------------------------------------
-    // Create a rock with random dimensions and rotation.
-    // Returns its approximate height.
-    // --------------------------------------------------
-
     auto createClusterRock = [&](
         float x,
         float z,
@@ -443,15 +402,12 @@ void Rocks::generateRocks()
 
         float height = radius * heightFactorDist(rng);
 
-        // Independent dimensions: flat, tall, wide, etc.
         glm::vec3 scale(
             scaleDist(rng),
             scaleDist(rng),
             scaleDist(rng)
         );
 
-        // Randomly tilt the rock around X and Z.
-        // Y rotation changes its horizontal orientation.
         glm::vec3 rotation(
             angleDist(rng),
             yawDist(rng),
@@ -471,12 +427,6 @@ void Rocks::generateRocks()
 
         return height * scale.y;
     };
-
-
-    // --------------------------------------------------
-    // Place separate clusters with space between clusters.
-    // Rocks inside each cluster are allowed to overlap.
-    // --------------------------------------------------
 
     struct ClusterPosition
     {
@@ -498,7 +448,6 @@ void Rocks::generateRocks()
 
         bool clusterPlaced = false;
 
-        // Keep different clusters from becoming one huge pile.
         for (int attempt = 0; attempt < MAX_ATTEMPTS; attempt++)
         {
             float x = xDist(rng);
@@ -535,11 +484,9 @@ void Rocks::generateRocks()
 
         placedClusters.push_back({ clusterX, clusterZ });
 
-
         float groundY =
             getRockGroundHeight(clusterX, clusterZ) - 0.12f;
 
-        // Main rock of the cluster.
         float mainRadius = radiusDist(rng);
 
         float mainHeight = createClusterRock(
@@ -550,15 +497,12 @@ void Rocks::generateRocks()
             seedDist(rng)
         );
 
-
-        // Add two or three nearby rocks.
         int clusterSize = clusterSizeDist(rng);
 
         for (int i = 1; i < clusterSize; i++)
         {
             float angle = yawDist(rng);
 
-            // Nearby rocks deliberately overlap the main rock.
             float distance = mainRadius * 0.65f
                 + offsetDist(rng) * 0.25f;
 
@@ -575,8 +519,6 @@ void Rocks::generateRocks()
 
             float baseY = localGround;
 
-            // Some side rocks are partially embedded
-            // into the main rock to create natural overlap.
             if (i == 1)
             {
                 baseY += mainHeight * 0.08f;
@@ -590,12 +532,6 @@ void Rocks::generateRocks()
                 seedDist(rng)
             );
         }
-
-
-        // --------------------------------------------------
-        // Sometimes build a vertical stack:
-        // two or three rocks on top of each other.
-        // --------------------------------------------------
 
         if (stackChanceDist(rng) < 55)
         {
@@ -615,7 +551,6 @@ void Rocks::generateRocks()
                 seedDist(rng)
             );
 
-            // Occasionally add a third rock on the stack.
             if (stackChanceDist(rng) < 45)
             {
                 float thirdX = stackX + offsetDist(rng) * 0.25f;
@@ -635,12 +570,6 @@ void Rocks::generateRocks()
         }
     }
 
-
-    // --------------------------------------------------
-    // Generate rocks inside the abyss.
-    // Existing normal-terrain rocks remain unchanged.
-    // --------------------------------------------------
-
     std::uniform_real_distribution<float> abyssZDist(
         -445.0f, -38.0f
     );
@@ -653,25 +582,18 @@ void Rocks::generateRocks()
 
     for (int i = 0; i < ABYSS_CLUSTER_COUNT; i++)
     {
-        // Choose a random depth along the abyss.
         float z = abyssZDist(rng);
 
-        // Convert Z position into the abyss progress value.
         float t = (-35.0f - z) / (-35.0f + 450.0f);
 
         t = glm::clamp(t, 0.0f, 1.0f);
 
-        // Calculate the approximate abyss width.
         float width = getAbyssWidth(t);
 
-        // Keep enough space for the rock near the walls.
         float safeWidth = width - 1.2f;
 
         if (safeWidth <= 0.35f)
             continue;
-
-        // Choose a random horizontal position.
-        //float x = abyssSideDist(rng) * safeWidth;
 
         float side = (stackChanceDist(rng) < 50) ? -1.0f : 1.0f;
 
@@ -681,7 +603,6 @@ void Rocks::generateRocks()
 
         float x = side * (width - edgeDistance);
 
-        // Match the exact irregular boundaries of Cliff.cpp.
         float roughness = std::sin(PI * t);
 
         auto getAbyssWallX = [&](int side)
@@ -705,18 +626,15 @@ void Rocks::generateRocks()
 
         x = glm::clamp(x, leftBoundary, rightBoundary);
 
-        // Get the actual floor height at this position.
         float groundY =
             getAbyssRockGroundHeight(x, z) - 0.12f;
 
-        // Use smaller rocks deeper in the abyss.
         float depthFactor = t;
 
         float radius = radiusDist(rng);
 
         radius *= glm::mix(1.50f, 7.85f, depthFactor);
 
-        // Main rock.
         float mainHeight = createClusterRock(
             x,
             z,
@@ -725,29 +643,19 @@ void Rocks::generateRocks()
             seedDist(rng)
         );
 
-        // --------------------------------------------------
-        // Add rocks attached to the left and right abyss walls.
-        // Some parts of the rocks will intersect the walls.
-        // --------------------------------------------------
-
         if (width > 3.0f && stackChanceDist(rng) < 70)
         {
-            // Make rocks slightly smaller deeper in the abyss.
             float edgeRadius = radiusDist(rng)
                 * glm::mix(1.15f, 0.75f, depthFactor);
 
-            // Actual irregular wall positions.
             float leftWall = getAbyssWallX(0);
             float rightWall = getAbyssWallX(1);
 
-            // Move rock centers slightly inside the abyss.
-            // This makes them look embedded in the walls.
             float leftRockX = leftWall + edgeRadius * 0.60f;
             float rightRockX = rightWall - edgeRadius * 0.60f;
 
             float edgeGroundY = getAbyssRockGroundHeight(x, z) - 0.12f;
 
-            // Left wall rock.
             createClusterRock(
                 leftRockX,
                 z,
@@ -756,7 +664,6 @@ void Rocks::generateRocks()
                 seedDist(rng)
             );
 
-            // Sometimes add a rock on the right wall too.
             if (stackChanceDist(rng) < 65)
             {
                 createClusterRock(
@@ -768,7 +675,7 @@ void Rocks::generateRocks()
                 );
             }
         }
-        // Add nearby smaller rocks when the abyss is wide enough.
+
         if (width > 5.0f)
         {
             int sideRockCount = clusterSizeDist(rng) - 1;
@@ -785,7 +692,6 @@ void Rocks::generateRocks()
                 float sideZ =
                     z + std::sin(angle) * distance;
 
-                // Recalculate the local width at the side rock depth.
                 float sideT =
                     (-35.0f - sideZ) / 415.0f;
 
@@ -819,7 +725,6 @@ void Rocks::generateRocks()
             }
         }
 
-        // Occasionally place a smaller rock on top of the main rock.
         if (stackChanceDist(rng) < 30)
         {
             float stackRadius = radius * 0.55f;
@@ -837,9 +742,6 @@ void Rocks::generateRocks()
         }
     }
 
-
-
-    // Create one combined mesh for all rocks.
     rockModel = std::make_unique<TexturedModel>(
         std::move(positions),
         std::move(uvs),
@@ -847,16 +749,12 @@ void Rocks::generateRocks()
     );
 }
 
-
-// Constructor
 Rocks::Rocks()
 {
     generateRocks();
     loadRockTexture("Textures/rock.png");
 }
 
-
-// Destructor
 Rocks::~Rocks()
 {
     if (rockTexture != 0)
@@ -866,8 +764,6 @@ Rocks::~Rocks()
     }
 }
 
-
-// Draw all rocks
 void Rocks::draw(
     GLuint shaderProgram,
     const glm::mat4& view,
@@ -903,7 +799,6 @@ void Rocks::draw(
     GLint useTextureLoc =
         glGetUniformLocation(shaderProgram, "useUnlitTexture");
 
-
     glUniformMatrix4fv(
         modelLoc,
         1,
@@ -930,7 +825,6 @@ void Rocks::draw(
         1,
         glm::value_ptr(cameraPosition)
     );
-
 
     if (rockTexture != 0)
     {

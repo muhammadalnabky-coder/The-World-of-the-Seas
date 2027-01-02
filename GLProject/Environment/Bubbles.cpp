@@ -267,7 +267,7 @@ void Bubbles::draw(
 
         float fadeOut = glm::clamp(
             (18.0f - bubble.position.y) / 8.0f,
-            1.0f,
+            0.0f,
             1.0f
         );
 

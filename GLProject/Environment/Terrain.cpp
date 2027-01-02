@@ -12,7 +12,6 @@
 #include <glm/gtc/type_ptr.hpp>
 #include <glm/gtc/matrix_transform.hpp>
 
-// Calculate terrain height
 static float getTerrainHeight(float x, float z)
 {
     return
@@ -22,7 +21,6 @@ static float getTerrainHeight(float x, float z)
         0.3f * std::sin(0.25f * z);
 }
 
-// Calculate terrain normal
 static glm::vec3 getTerrainNormal(float x, float z)
 {
     float dx =
@@ -40,7 +38,6 @@ static glm::vec3 getTerrainNormal(float x, float z)
     );
 }
 
-// Constructor
 Terrain::Terrain()
 {
     generateMesh();
@@ -49,14 +46,12 @@ Terrain::Terrain()
     loadSandTexture("Textures/Terrain/sand.png");
 }
 
-// Destructor
 Terrain::~Terrain()
 {
     if (sandTexture != 0)
         glDeleteTextures(1, &sandTexture);
 }
 
-// Load sand texture
 bool Terrain::loadSandTexture(const char* path)
 {
     int width = 0;
@@ -152,15 +147,12 @@ bool Terrain::loadSandTexture(const char* path)
     return true;
 }
 
-// Generate extended normal terrain mesh
 void Terrain::generateMesh()
 {
     std::vector<glm::vec3> positions;
     std::vector<glm::vec2> uvs;
     std::vector<glm::vec3> normals;
 
-    // Extended terrain boundaries.
-    // The original region [-50, 50] remains in the same position.
     const float MIN_X = -200.0f;
     const float MAX_X = 200.0f;
 
@@ -181,8 +173,6 @@ void Terrain::generateMesh()
     uvs.reserve(columns * rows * 6);
     normals.reserve(columns * rows * 6);
 
-    // Keep the old texture coordinate origin.
-    // This prevents the original terrain area from changing its texture mapping.
     const float TEXTURE_ORIGIN_X = -50.0f;
     const float TEXTURE_ORIGIN_Z = -50.0f;
 
@@ -215,16 +205,13 @@ void Terrain::generateMesh()
             float x1 = x0 + STEP;
             float z1 = z0 + STEP;
 
-            // Keep the existing opening for the abyss.
             if (z0 < CLIFF_EDGE_Z - CLIFF_OVERLAP)
                 continue;
 
-            // Triangle 1
             addVertex(x0, z0);
             addVertex(x0, z1);
             addVertex(x1, z0);
 
-            // Triangle 2
             addVertex(x1, z0);
             addVertex(x0, z1);
             addVertex(x1, z1);
@@ -241,8 +228,6 @@ void Terrain::generateMesh()
         << "Extended terrain generated successfully.\n";
 }
 
-// Generate abyss floor
-// Original abyss dimensions and geometry are preserved.
 void Terrain::generateAbyssFloor()
 {
     std::vector<glm::vec3> positions;
@@ -359,12 +344,10 @@ void Terrain::generateAbyssFloor()
             const float x11 =
                 left1 + (right1 - left1) * s1;
 
-            // First triangle
             addVertex(x00, z0);
             addVertex(x01, z0);
             addVertex(x10, z1);
 
-            // Second triangle
             addVertex(x01, z0);
             addVertex(x11, z1);
             addVertex(x10, z1);
@@ -378,7 +361,6 @@ void Terrain::generateAbyssFloor()
     );
 }
 
-// Draw terrain and abyss floor
 void Terrain::draw(
     GLuint shaderProgram,
     const glm::mat4& view,
@@ -449,13 +431,11 @@ void Terrain::draw(
 
     glUniform1i(textureLoc, 0);
 
-    // Draw extended normal terrain
     if (terrainModel)
     {
         terrainModel->draw();
     }
 
-    // Draw original abyss floor
     if (abyssFloorModel)
     {
         abyssFloorModel->draw();

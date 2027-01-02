@@ -2,9 +2,7 @@
 #include "Fish.h"
 
 #include <stb_image.h>
-
 #include <glm/gtc/matrix_transform.hpp>
-
 #include <algorithm>
 #include <cmath>
 #include <iostream>
@@ -47,8 +45,6 @@ namespace
         );
     }
 
-    // Detects the light gray/white checkerboard background
-    // connected to the image borders.
     bool isCheckerBackgroundPixel(
         const unsigned char* pixel
     )
@@ -97,7 +93,6 @@ namespace
             pending.push(index);
         };
 
-        // Start from all four image borders.
         for (int x = 0; x < width; ++x)
         {
             addIfBackground(x, 0);
@@ -118,7 +113,6 @@ namespace
             int current = pending.front();
             pending.pop();
 
-            // Make this background pixel transparent.
             pixels[current * 4 + 3] = 0;
 
             int x = current % width;
@@ -134,8 +128,6 @@ namespace
         }
     }
 
-    // Extends nearby opaque RGB colors into transparent pixels.
-    // This reduces white/gray halos caused by texture filtering.
     void fixTransparentEdgeColors(
         unsigned char* pixels,
         int width,
@@ -147,7 +139,6 @@ namespace
         std::queue<int> pending;
         std::vector<unsigned char> visited(count, 0);
 
-        // Every non-transparent pixel is a starting point.
         for (int i = 0; i < count; ++i)
         {
             if (pixels[i * 4 + 3] > 0)
@@ -182,7 +173,6 @@ namespace
                 if (visited[next])
                     continue;
 
-                // Copy RGB but preserve transparency.
                 pixels[next * 4 + 0] =
                     pixels[current * 4 + 0];
 
@@ -261,8 +251,6 @@ bool Fish::loadTexture(
         return false;
     }
 
-    // The supplied blue_fish image is RGB and contains
-    // a checkerboard pattern instead of a real alpha channel.
     if (channels == 3)
     {
         removeCheckerBackground(
@@ -272,7 +260,6 @@ bool Fish::loadTexture(
         );
     }
 
-    // Fix RGB colors around transparent edges.
     fixTransparentEdgeColors(
         image,
         width,
@@ -392,6 +379,7 @@ void Fish::generate()
         fishes.push_back(fish);
     }
 }
+
 void Fish::update(float deltaTime)
 {
     for (auto& fish : fishes)
@@ -505,7 +493,6 @@ void Fish::draw(
 
     glActiveTexture(GL_TEXTURE0);
 
-    // Build billboard axes from the camera orientation.
     glm::mat4 inverseView = glm::inverse(view);
 
     glm::vec3 cameraRight = glm::normalize(
@@ -525,7 +512,6 @@ void Fish::draw(
         if (textures[fish.textureIndex] == 0)
             continue;
 
-        // Flip the image according to swimming direction.
         float facing = glm::dot(
             fish.direction,
             cameraRight

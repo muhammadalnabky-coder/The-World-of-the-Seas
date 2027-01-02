@@ -8,16 +8,15 @@
 #include <cmath>
 #include <iostream>
 
-// ارتفاع الأرض، مطابق لمعادلة Terrain.cpp
 static float getCliffGroundHeight(float x, float z)
 {
     return 0.8f * std::sin(0.12f * x) * std::cos(0.12f * z)
          + 0.3f * std::sin(0.25f * z);
 }
 
-// =====================================================
-// Constructor
-// =====================================================
+
+
+
 Cliff::Cliff()
 {
     generateCliff();
@@ -35,18 +34,18 @@ Cliff::Cliff()
     }
 }
 
-// =====================================================
-// Destructor
-// =====================================================
+
+
+
 Cliff::~Cliff()
 {
     if (cliffTexture != 0)
         glDeleteTextures(1, &cliffTexture);
 }
 
-// =====================================================
-// الواجهة العميقة الثانية
-// =====================================================
+
+
+
 
 void Cliff::generateSecondCliff()
 {
@@ -54,16 +53,16 @@ void Cliff::generateSecondCliff()
     std::vector<glm::vec2> uvs;
     std::vector<glm::vec3> normals;
 
-    // عدد المقاطع على امتداد الهاوية
+    
     const int columns = 220;
 
-    // عدد التقسيمات الرأسية لكل جدار
+    
     const int rows = 12;
 
-    // بداية الشق عند الحافة الأمامية
+    
     const float startZ = -35.0f;
 
-    // امتداد الجانبين إلى مسافة بعيدة
+    
     const float endZ = -450.0f;
 
     const float bottomY = -102.0f;
@@ -90,12 +89,12 @@ void Cliff::generateSecondCliff()
         normals.push_back(normal);
     };
 
-    // إنشاء الجدارين: الأيسر والأيمن
+    
     for (int side = 0; side < 2; side++)
     {
         const float sideSign = (side == 0) ? -1.0f : 1.0f;
 
-        // اتجاه العمودي نحو داخل الهاوية
+        
         glm::vec3 inwardNormal =
             (side == 0)
             ? glm::vec3(1.0f, 0.0f, 0.0f)
@@ -109,18 +108,18 @@ void Cliff::generateSecondCliff()
             float z0 = startZ + (endZ - startZ) * t0;
             float z1 = startZ + (endZ - startZ) * t1;
 
-            // تضييق تدريجي للهاوية باتجاه العمق
+            
             float width0 =
                 0.7f + 49.3f * std::pow(1.0f - t0, 0.88f);
 
             float width1 =
                 0.7f + 49.3f * std::pow(1.0f - t1, 0.88f);
 
-            // تقليل التعرجات تدريجياً مع ابتعاد الهاوية
+            
             float roughness0 = std::sin(3.14159265f * t0);
             float roughness1 = std::sin(3.14159265f * t1);
 
-            // تعرجات مختلفة لكل جانب
+            
             float noise0 =
                 roughness0 *
                 (
@@ -140,7 +139,7 @@ void Cliff::generateSecondCliff()
             float x0 = sideSign * width0 + noise0;
             float x1 = sideSign * width1 + noise1;
 
-            // ارتفاع الحافة يتبع تضاريس الرمل
+            
             float topY0 =
                 getCliffGroundHeight(x0, z0)
                 - 0.15f
@@ -151,7 +150,7 @@ void Cliff::generateSecondCliff()
                 - 0.15f
                 + 0.12f * std::sin(z1 * 0.18f + side);
 
-            // إضافة نتوءات صخرية صغيرة على الحافة
+            
             topY0 += roughness0 *
                 (
                     0.18f * std::sin(z0 * 0.42f)
@@ -164,7 +163,7 @@ void Cliff::generateSecondCliff()
                     + 0.10f * std::sin(z1 * 0.83f + side)
                 );
 
-            // تقسيم الجدار رأسياً
+            
             for (int row = 0; row < rows; row++)
             {
                 float v0 = (float)row / rows;
@@ -207,7 +206,7 @@ void Cliff::generateSecondCliff()
 
                 if (side == 0)
                 {
-                    // الجدار الأيسر: وجهه نحو داخل الهاوية
+                    
                     addTriangle(
                         farBottom, uvFarBottom,
                         farTop, uvFarTop,
@@ -224,7 +223,7 @@ void Cliff::generateSecondCliff()
                 }
                 else
                 {
-                    // الجدار الأيمن: وجهه نحو داخل الهاوية
+                    
                     addTriangle(
                         nearBottom, uvNearBottom,
                         farTop, uvFarTop,
@@ -250,9 +249,9 @@ void Cliff::generateSecondCliff()
     );
 }
 
-// =====================================================
-// الواجهة الأمامية الأصلية
-// =====================================================
+
+
+
 void Cliff::generateCliff()
 {
     std::vector<glm::vec3> positions;
@@ -295,7 +294,7 @@ void Cliff::generateCliff()
         positions.push_back(position);
         uvs.push_back(uv);
 
-        // اتجاه الواجهة الأمامية الأصلي
+        
         normals.push_back(glm::vec3(0.0f, 0.0f, 1.0f));
     };
 
@@ -314,7 +313,7 @@ void Cliff::generateCliff()
             float v0 = static_cast<float>(y) / rows;
             float v1 = static_cast<float>(y + 1) / rows;
 
-            // المثلث الأول الأصلي دون عكس
+            
             addVertex(bottomLeft,
                       glm::vec2(u0 * 5.0f, v1 * 3.0f));
 
@@ -324,7 +323,7 @@ void Cliff::generateCliff()
             addVertex(topLeft,
                       glm::vec2(u0 * 5.0f, v0 * 3.0f));
 
-            // المثلث الثاني الأصلي دون عكس
+            
             addVertex(bottomRight,
                       glm::vec2(u1 * 5.0f, v1 * 3.0f));
 
@@ -341,9 +340,9 @@ void Cliff::generateCliff()
     );
 }
 
-// =====================================================
-// تحميل خامة الصخور
-// =====================================================
+
+
+
 bool Cliff::loadRockTexture(const char* path)
 {
     stbi_set_flip_vertically_on_load(true);
@@ -412,9 +411,9 @@ bool Cliff::loadRockTexture(const char* path)
     return true;
 }
 
-// =====================================================
-// رسم الجرف
-// =====================================================
+
+
+
 void Cliff::draw(
     GLuint shaderProgram,
     const glm::mat4& view,
@@ -524,29 +523,29 @@ void Cliff::draw(
     glActiveTexture(GL_TEXTURE0);
     glBindTexture(GL_TEXTURE_2D, cliffTexture);
 
-    // حفظ حالة OpenGL الحالية
+    
     GLboolean oldCullingState = glIsEnabled(GL_CULL_FACE);
 
     GLint oldFrontFace;
     glGetIntegerv(GL_FRONT_FACE, &oldFrontFace);
 
-    // السماح برسم الوجه الأمامي والخلفي
+    
     glDisable(GL_CULL_FACE);
 
-    // ترتيب المثلثات الأصلي
+    
     glFrontFace(GL_CCW);
 
-    // الواجهة الأمامية نفسها
-    // تظهر من الخارج ومن الداخل
+    
+    
     cliffModel->draw();
 
-    // الواجهة العميقة الثانية
+    
     if (secondCliffModel)
     {
         secondCliffModel->draw();
     }
 
-    // استعادة حالة OpenGL السابقة
+    
     glFrontFace(oldFrontFace);
 
     if (oldCullingState)
