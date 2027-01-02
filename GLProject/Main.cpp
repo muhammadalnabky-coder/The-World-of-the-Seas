@@ -26,12 +26,8 @@
 #include "Environment/Bubbles.h"
 #include "Environment/Fish.h"
 #include "Environment/Currents.h"
-#include"houses.h"
-#include "Cylinder.h"
-#include "rocket.h"
-// --------------------------------------------------
-// Global camera and mouse state
-// --------------------------------------------------
+#include "MarineLab/MarineLab.h"
+#include "Objects/Laboratory.h"
 
 Camera camera;
 
@@ -39,12 +35,6 @@ bool firstMouse = true;
 
 double lastMouseX = WINDOW_WIDTH / 2.0;
 double lastMouseY = WINDOW_HEIGHT / 2.0;
-bool launche = false;
-vector <bsphere> bs_walls ; 
-
-// --------------------------------------------------
-// Window resize callback
-// --------------------------------------------------
 
 void windowResizeCallback(
     GLFWwindow* window,
@@ -54,53 +44,6 @@ void windowResizeCallback(
 {
     glViewport(0, 0, width, height);
 }
-
-// --------------------------------------------------
-// Mouse camera control
-// --------------------------------------------------
-
-
-
-void draw_house(GLuint sh , glm::vec3 pos , glm::vec3 scale){
-Box base_wall(pos , scale , glm::vec4(0.0f,0.0f,0.0f,1.0f));
-Box same_wall(glm::vec3(pos.x , pos.y , pos.z + 20 ) , scale , glm::vec4(0.0f,0.0f,0.0f,1.0f));
-Box left(glm::vec3(pos.x - (scale.x/2) , pos.y , pos.z  + 10.0f) , glm::vec3( 20.0f, 4.0f, 0.8f) , glm::vec4(0.0f,0.0f,0.0f,1.0f));
-
-
-Box right(glm::vec3(pos.x + 5.0f , pos.y , pos.z + 10.0f ) , glm::vec3(20.0f, 4.0f, 0.8f) , glm::vec4(0.0f,0.0f,0.0f,1.0f));
-Box right_1(glm::vec3(right.getpos().x , right.getpos().y , pos.z + 4.5f), glm::vec3(9.0f, 4.0f, 0.8f) , glm::vec4(0.0f,0.0f,0.0f,1.0f));
-Box right_2(glm::vec3(right.getpos().x , right.getpos().y , pos.z + 11.0f + 4.5f), glm::vec3(9.0f, 4.0f, 0.8f) , glm::vec4(0.0f,0.0f,0.0f,1.0f));
-right_1.rotate(glm::vec3(0.0f,90.0f,0.0f));
-right_2.rotate(glm::vec3(0.0f,90.0f,0.0f));
-Box door(glm::vec3(right_1.getpos().x, right_2.getpos().y , pos.z + 5.5f + 4.5f), glm::vec3(2.0f, 4.0f, 0.3f) );
-GLuint tex =  door.loadTexture("./Textures/R.jpg");
-door.setTexture(tex);
-
-door.rotate(glm::vec3(0.0f,90.0f,0.0f));
-right.rotate(glm::vec3(0.0f,90.0f,0.0f));
-left.rotate(glm::vec3(0.0f,90.0f,0.0f));
-base_wall.draw(sh);
-same_wall.draw(sh);
-left.draw(sh);
-right_1.draw(sh);
-right_2.draw(sh);
-door.draw(sh);
-Box body (glm::vec3(0.5f,2.5f,- 10.0f) ,glm::vec3(1.2f,1.0f , 0.4f) );
-// GLuint tex2 =  body.loadTexture("./Textures/body.jpg");
-// body.setTexture(tex2);
-
-body.draw(sh);
-
-
-}
-
-void draw_spongeboob(GLuint sh ){
-
-
-}
-
-
-
 
 void mouseCallback(
     GLFWwindow* window,
@@ -129,95 +72,57 @@ void mouseCallback(
     camera.rotate(xOffset, yOffset);
 }
 
-// --------------------------------------------------
-// Keyboard camera control
-// --------------------------------------------------
-
-bool checkcoll(Rocks &rocks , rocket &rocket){
-
-for (bsphere bb : rocks.b)
-{
-    if(camera.b.iscoll(camera.b , bb )){
-        return true ;
-    }
-}
-if (camera.b.iscoll(camera.b , rocket.bsphe)){return true ;}
-return false;
-}
-
-
 void processInput(
     GLFWwindow* window,
     float deltaTime,
-    Rocks &rocks,
-    rocket &rocket
+    MarineLab& marineLab
 )
 {
-    glm::vec3 prevpo = camera.getPosition();
     if (glfwGetKey(window, GLFW_KEY_ESCAPE) == GLFW_PRESS)
+    {
         glfwSetWindowShouldClose(window, true);
-               
+    }
 
-    if (glfwGetKey(window, GLFW_KEY_W) == GLFW_PRESS){
+    if (glfwGetKey(window, GLFW_KEY_W) == GLFW_PRESS)
         camera.moveForwardDistance(5.0f * deltaTime);
-          if(checkcoll(rocks, rocket)) {camera.setPosition(prevpo);}
-    }
-    if (glfwGetKey(window, GLFW_KEY_S) == GLFW_PRESS){
+
+    if (glfwGetKey(window, GLFW_KEY_S) == GLFW_PRESS)
         camera.moveForwardDistance(-5.0f * deltaTime);
-         if(checkcoll(rocks, rocket)) {camera.setPosition(prevpo);}
 
-    }
-    if (glfwGetKey(window, GLFW_KEY_A) == GLFW_PRESS){
+    if (glfwGetKey(window, GLFW_KEY_A) == GLFW_PRESS)
         camera.moveLeft(deltaTime);
-          if(checkcoll(rocks, rocket)) {camera.setPosition(prevpo);}
 
-    }
-    if (glfwGetKey(window, GLFW_KEY_D) == GLFW_PRESS){
+    if (glfwGetKey(window, GLFW_KEY_D) == GLFW_PRESS)
         camera.moveRight(deltaTime);
-          if(checkcoll(rocks, rocket)) {camera.setPosition(prevpo);}
 
-
-    }
     if (glfwGetKey(window, GLFW_KEY_E) == GLFW_PRESS)
         camera.lookUp(deltaTime);
 
     if (glfwGetKey(window, GLFW_KEY_Q) == GLFW_PRESS)
         camera.lookDown(deltaTime);
-        
-  if (glfwGetKey(window, GLFW_KEY_P) == GLFW_PRESS)
-        cout<<" x = "<<prevpo.x << " y = "<<prevpo.y << "z = "<<prevpo.z<<endl;
 
-if (glfwGetKey(window, (GLFW_KEY_K)) == GLFW_PRESS  && !launche){
-       rocket.angel+=0.5f ;
-       cout<< "angel "<<rocket.angel;
-        rocket.update();  
-                }
+    if (glfwGetKey(window, GLFW_KEY_SPACE) == GLFW_PRESS)
+        camera.moveUp(deltaTime);
 
-               
-             if (glfwGetKey(window, GLFW_KEY_J ) == GLFW_PRESS && ! launche){
-       rocket.angel+=-0.5f ;
-       cout<< "angel "<<rocket.angel;
-        rocket.update();  
-                }
+    if (glfwGetKey(window, GLFW_KEY_LEFT_CONTROL) == GLFW_PRESS)
+        camera.moveDown(deltaTime);
+    
+    if (glfwGetKey(window, GLFW_KEY_B) == GLFW_PRESS)
+    {
+        camera.printPosition();
+    }
 
-              if (glfwGetKey(window, GLFW_KEY_L) == GLFW_PRESS){
-                       launche =true ;
-                } 
-                
-                 if (glfwGetKey(window, GLFW_KEY_R) == GLFW_PRESS){
-                       launche =false;
-                       rocket.reset();
-                } 
+    if (glfwGetKey(window, GLFW_KEY_O) == GLFW_PRESS)
+    {
+        marineLab.openDoors();
+    }
 
-
-
-
+    if (glfwGetKey(window, GLFW_KEY_C) == GLFW_PRESS)
+    {
+        marineLab.closeDoors();
+    }
+    
 }
-
-
-
-
-
 
 void checkFragmentShaderFile()
 {
@@ -264,13 +169,8 @@ void checkFragmentShaderFile()
         << "--- END CHECK ---\n\n";
 }
 
-// --------------------------------------------------
-// MAIN
-// --------------------------------------------------
-
 int main(int argc, char* argv[])
 {
-    // Set working directory to executable directory.
 
     if (argc > 0)
     {
@@ -297,10 +197,6 @@ int main(int argc, char* argv[])
         << std::endl;
 
     checkFragmentShaderFile();
-
-    // --------------------------------------------------
-    // Initialize GLFW
-    // --------------------------------------------------
 
     if (!glfwInit())
     {
@@ -368,10 +264,6 @@ int main(int argc, char* argv[])
         GLFW_CURSOR_DISABLED
     );
 
-    // --------------------------------------------------
-    // Initialize GLAD
-    // --------------------------------------------------
-
     if (!gladLoadGLLoader(
         (GLADloadproc)glfwGetProcAddress
     ))
@@ -385,10 +277,6 @@ int main(int argc, char* argv[])
 
         return -1;
     }
-
-    // --------------------------------------------------
-    // OpenGL settings
-    // --------------------------------------------------
 
     int framebufferWidth = WINDOW_WIDTH;
     int framebufferHeight = WINDOW_HEIGHT;
@@ -418,23 +306,12 @@ int main(int argc, char* argv[])
         1.0f
     );
 
-    // --------------------------------------------------
-    // OpenGL objects scope
-    // --------------------------------------------------
-
     {
-        // --------------------------------------------------
-        // Load Skybox shader
-        // --------------------------------------------------
 
         ShaderProgram skyboxShader(
             "Shaders/skybox.vert",
             "Shaders/skybox.frag"
         );
-
-        // --------------------------------------------------
-        // Load Model shader
-        // --------------------------------------------------
 
         ShaderProgram modelShader(
             "Shaders/Shader.vert",
@@ -455,9 +332,6 @@ int main(int argc, char* argv[])
         }
         else
         {
-            // --------------------------------------------------
-            // Cubemap images
-            // --------------------------------------------------
 
             std::vector<std::string> skyboxFaces =
             {
@@ -496,39 +370,22 @@ int main(int argc, char* argv[])
 
             if (allImagesFound)
             {
-                // --------------------------------------------------
-                // Create Skybox
-                // --------------------------------------------------
 
                 Skybox skybox(
                     skyboxFaces,
                     skyboxShader.getProgram()
                 );
 
-                // --------------------------------------------------
-                // Create Terrain
-                // --------------------------------------------------
-
                 Terrain terrain;
 
                 GLuint modelProgram =
                     modelShader.getProgram();
 
-                // --------------------------------------------------
-                // Create new underwater effects
-                // --------------------------------------------------
-
                 Currents currents;
                 Fish fish;
                 Bubbles bubbles;
 
-                // --------------------------------------------------
-                // Global lighting setup
-                // --------------------------------------------------
-
                 glUseProgram(modelProgram);
-
-                // Directional light
 
                 glUniform4f(
                     glGetUniformLocation(
@@ -562,8 +419,6 @@ int main(int argc, char* argv[])
                     -0.35f, -1.0f, -0.25f
                 );
 
-                // Second light near the cliff
-
                 glUniform4f(
                     glGetUniformLocation(
                         modelProgram,
@@ -596,8 +451,6 @@ int main(int argc, char* argv[])
                     0.0f, 20.0f, -25.0f
                 );
 
-                // Default material values
-
                 glUniform4f(
                     glGetUniformLocation(
                         modelProgram,
@@ -629,8 +482,6 @@ int main(int argc, char* argv[])
                     ),
                     24.0f
                 );
-
-                // Default shader switches
 
                 glUniform1i(
                     glGetUniformLocation(
@@ -672,18 +523,14 @@ int main(int argc, char* argv[])
                     GL_FALSE
                 );
 
-                // --------------------------------------------------
-                // Create scene objects
-                // --------------------------------------------------
                 Rocks rocks;
-
-                rocket rocket(glm::vec3(42.481f , 1.71011f , 15.4833f)) ; 
                 Cliff cliff;
                 Seaweed seaweed;
-
-                // --------------------------------------------------
-                // Projection settings
-                // --------------------------------------------------
+                MarineLab marineLab;
+                marineLab.build(-1.0f);
+                camera.setMarineLab(&marineLab);
+                Laboratory laboratory;
+                laboratory.build(marineLab);
 
                 const float fieldOfView =
                     glm::radians(45.0f);
@@ -704,13 +551,8 @@ int main(int argc, char* argv[])
                     );
                 }
 
-                // --------------------------------------------------
-                // Main render loop
-                // --------------------------------------------------
-
                 double lastFrameTime = glfwGetTime();
-glEnable(GL_BLEND);
- glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
+
                 while (!glfwWindowShouldClose(window))
                 {
                     double currentFrameTime =
@@ -730,20 +572,15 @@ glEnable(GL_BLEND);
 
                     glfwPollEvents();
 
-
-
                     processInput(
                         window,
                         deltaTime,
-                        rocks,
-                        rocket
+                        marineLab
                     );
-          
+
                     camera.updateActionMovement(
                         deltaTime
                     );
-
-                    // Update viewport and projection
 
                     glfwGetFramebufferSize(
                         window,
@@ -777,37 +614,21 @@ glEnable(GL_BLEND);
                         continue;
                     }
 
-                    // Camera view matrix
-
                     glm::mat4 viewMatrix =
                         camera.getViewMatrix();
 
                     glm::vec3 cameraPosition =
                         camera.getPosition();
 
-                    // Clear screen
-
                     glClear(
                         GL_COLOR_BUFFER_BIT |
                         GL_DEPTH_BUFFER_BIT
                     );
 
-                    // --------------------------------------------------
-                    // Draw skybox
-                    // --------------------------------------------------
-                       rocket.draw(modelProgram);
-                     
-                     if(launche &&  rocket.body.position.y > 0.5){rocket.launche(deltaTime);}
-                     
-
                     skybox.draw(
                         viewMatrix,
                         projectionMatrix
                     );
-
-                    // --------------------------------------------------
-                    // Draw terrain
-                    // --------------------------------------------------
 
                     terrain.draw(
                         modelProgram,
@@ -816,10 +637,6 @@ glEnable(GL_BLEND);
                         cameraPosition
                     );
 
-                    // --------------------------------------------------
-                    // Draw cliff
-                    // --------------------------------------------------
-
                     cliff.draw(
                         modelProgram,
                         viewMatrix,
@@ -827,27 +644,22 @@ glEnable(GL_BLEND);
                         cameraPosition
                     );
 
-                    // --------------------------------------------------
-                    // Draw rocks
-                    // --------------------------------------------------
-
                     rocks.draw(
                         modelProgram,
                         viewMatrix,
                         projectionMatrix,
                         cameraPosition
                     );
-          // draw_house(modelProgram , glm::vec3(-10.0f , 1.5f , 10.0f), glm::vec3(10.0f , 4.0f,0.8f));
-           houses h(glm::vec3(-10.0f , 1.5f , 10.0f),glm::vec3(10.0f , 4.0f,0.8f),10.0f);
-           h.draw(modelProgram,true );
+                    glUseProgram(modelProgram);
+                    glUniformMatrix4fv(glGetUniformLocation(modelProgram, "view"), 1, GL_FALSE, &viewMatrix[0][0]);
+                    glUniformMatrix4fv(glGetUniformLocation(modelProgram, "perspective"), 1, GL_FALSE, &projectionMatrix[0][0]);
+                    marineLab.update(deltaTime);
+                    marineLab.draw(modelProgram);
+                    laboratory.drawOpaque(modelProgram);
+
                     fish.update(deltaTime);
                     currents.update(deltaTime);
                     bubbles.update(deltaTime);
-
-
-                    // --------------------------------------------------
-                    // Draw seaweed
-                    // --------------------------------------------------
 
                     seaweed.draw(
                         modelProgram,
@@ -856,20 +668,12 @@ glEnable(GL_BLEND);
                         cameraPosition
                     );
 
-                    // --------------------------------------------------
-                    // Draw underwater currents
-                    // --------------------------------------------------
-
                     currents.draw(
                         modelProgram,
                         viewMatrix,
                         projectionMatrix,
                         cameraPosition
                     );
-
-                    // --------------------------------------------------
-                    // Draw fish
-                    // --------------------------------------------------
 
                     fish.draw(
                         modelProgram,
@@ -878,10 +682,6 @@ glEnable(GL_BLEND);
                         cameraPosition
                     );
 
-                    // --------------------------------------------------
-                    // Draw bubbles
-                    // --------------------------------------------------
-
                     bubbles.draw(
                         modelProgram,
                         viewMatrix,
@@ -889,9 +689,7 @@ glEnable(GL_BLEND);
                         cameraPosition
                     );
 
-                    // --------------------------------------------------
-                    // End frame
-                    // --------------------------------------------------
+                    laboratory.drawTransparent(modelProgram);
 
                     glfwSwapBuffers(window);
                 }
@@ -902,20 +700,12 @@ glEnable(GL_BLEND);
                     << "Cannot start: Skybox images are missing."
                     << std::endl;
             }
-            
         }
-
     }
-
-
-    
-    // --------------------------------------------------
-    // Shutdown
-    // --------------------------------------------------
 
     glfwDestroyWindow(window);
 
     glfwTerminate();
 
     return 0;
-}
+} 

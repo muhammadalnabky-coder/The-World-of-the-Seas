@@ -5,14 +5,13 @@
 #include <glm/glm.hpp>
 #include <memory>
 #include "../textured_model.h"
-#include "../bsphere.h"
+
 class Rocks
 {
 public:
     Rocks();
     ~Rocks();
-     std::vector<bsphere> b ;
-   
+
     Rocks(const Rocks&) = delete;
     Rocks& operator=(const Rocks&) = delete;
 
@@ -22,7 +21,6 @@ public:
         const glm::mat4& projection,
         const glm::vec3& cameraPosition
     );
-    void assinge_coll(vector<bsphere> &bb );
 
 private:
     std::unique_ptr<TexturedModel> rockModel;
