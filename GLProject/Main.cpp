@@ -28,6 +28,7 @@
 #include "Environment/Currents.h"
 #include "MarineLab/MarineLab.h"
 #include "Objects/Laboratory.h"
+#include "Objects/Submarine.h"
 
 Camera camera;
 
@@ -526,6 +527,7 @@ int main(int argc, char* argv[])
                 Rocks rocks;
                 Cliff cliff;
                 Seaweed seaweed;
+                Submarine submarine;
                 MarineLab marineLab;
                 marineLab.build(-1.0f);
                 camera.setMarineLab(&marineLab);
@@ -645,6 +647,13 @@ int main(int argc, char* argv[])
                     );
 
                     rocks.draw(
+                        modelProgram,
+                        viewMatrix,
+                        projectionMatrix,
+                        cameraPosition
+                    );
+
+                    submarine.draw(
                         modelProgram,
                         viewMatrix,
                         projectionMatrix,

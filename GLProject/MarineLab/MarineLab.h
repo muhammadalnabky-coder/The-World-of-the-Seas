@@ -18,18 +18,18 @@ struct RoomBounds {
 
 struct LabOpening {
     std::string roomName;
-    std::string type; // "door" or "window"
+    std::string type;
     glm::vec3 center;
     glm::vec3 size;
 };
 
 struct RoomPortals {
-    bool frontDoor = true;      // +Z
-    bool rightWindow = false;   // +X
-    bool rightCorridor = false; // +X
-    bool leftCorridor = false;  // -X
-    bool backCorridor = false;  // -Z
-    bool frontCorridor = false; // +Z
+    bool frontDoor = true;
+    bool rightWindow = false;
+    bool rightCorridor = false;
+    bool leftCorridor = false;
+    bool backCorridor = false;
+    bool frontCorridor = false;
 };
 
 class MarineLab {
