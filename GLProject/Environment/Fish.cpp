@@ -332,23 +332,23 @@ void Fish::generate()
     std::mt19937 rng(2026);
 
     std::uniform_real_distribution<float> xDist(
-        -35.0f, 35.0f
+        -155.0f, 155.0f
     );
 
     std::uniform_real_distribution<float> yDist(
-        -18.0f, 12.0f
+        -38.0f, 18.0f
     );
 
     std::uniform_real_distribution<float> zDist(
-        -400.0f, 30.0f
+        -445.0f, 245.0f
     );
 
     std::uniform_real_distribution<float> speedDist(
-        1.0f, 3.0f
+        1.2f, 3.5f
     );
 
     std::uniform_real_distribution<float> sizeDist(
-        0.7f, 2.0f
+        1.2f, 3.2f
     );
 
     std::uniform_real_distribution<float> phaseDist(
@@ -356,7 +356,7 @@ void Fish::generate()
     );
 
     std::uniform_real_distribution<float> radiusDist(
-        0.4f, 1.5f
+        0.7f, 2.2f
     );
 
     std::uniform_int_distribution<int> typeDist(
@@ -392,7 +392,6 @@ void Fish::generate()
         fishes.push_back(fish);
     }
 }
-
 void Fish::update(float deltaTime)
 {
     for (auto& fish : fishes)
@@ -414,17 +413,17 @@ void Fish::update(float deltaTime)
             fish.swimRadius *
             deltaTime;
 
-        if (fish.position.x > 45.0f)
-            fish.position.x = -45.0f;
+        if (fish.position.x > 175.0f)
+            fish.position.x = -175.0f;
 
-        if (fish.position.x < -45.0f)
-            fish.position.x = 45.0f;
+        if (fish.position.x < -175.0f)
+            fish.position.x = 175.0f;
 
-        if (fish.position.z > 45.0f)
+        if (fish.position.z > 250.0f)
             fish.position.z = -445.0f;
 
         if (fish.position.z < -445.0f)
-            fish.position.z = 45.0f;
+            fish.position.z = 250.0f;
     }
 }
 
