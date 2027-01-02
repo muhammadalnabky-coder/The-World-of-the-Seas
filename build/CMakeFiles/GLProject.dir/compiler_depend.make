@@ -2545,8 +2545,6 @@ CMakeFiles/GLProject.dir/GLProject/Environment/Fish.cpp.obj: C:/Users/LENOVO/Des
   C:/msys64/ucrt64/lib/gcc/x86_64-w64-mingw32/16.2.0/include/xtestintrin.h \
   C:/Users/LENOVO/Desktop/The-World-of-the-Seas-main/GLProject/Environment/Fish.h
 
-CMakeFiles/GLProject.dir/GLProject/Environment/Ocean.cpp.obj: C:/Users/LENOVO/Desktop/The-World-of-the-Seas-main/GLProject/Environment/Ocean.cpp
-
 CMakeFiles/GLProject.dir/GLProject/Environment/Rocks.cpp.obj: C:/Users/LENOVO/Desktop/The-World-of-the-Seas-main/GLProject/Environment/Rocks.cpp \
   C:/Users/LENOVO/Desktop/The-World-of-the-Seas-main/GLProject/bsphere.h \
   C:/Users/LENOVO/Desktop/The-World-of-the-Seas-main/GLProject/libs/glad_loader_docs.h \
@@ -7864,8 +7862,6 @@ C:/Users/LENOVO/Desktop/The-World-of-the-Seas-main/GLProject/Environment/Terrain
 C:/Users/LENOVO/Desktop/The-World-of-the-Seas-main/GLProject/Environment/Rocks.h:
 
 C:/Users/LENOVO/Desktop/The-World-of-the-Seas-main/GLProject/Environment/Rocks.cpp:
-
-C:/Users/LENOVO/Desktop/The-World-of-the-Seas-main/GLProject/Environment/Ocean.cpp:
 
 C:/msys64/ucrt64/include/c++/16.2.0/queue:
 

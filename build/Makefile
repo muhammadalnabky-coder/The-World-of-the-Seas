@@ -262,30 +262,6 @@ GLProject/Environment/Fish.cpp.s:
 	$(MAKE) $(MAKESILENT) -f CMakeFiles\GLProject.dir\build.make CMakeFiles/GLProject.dir/GLProject/Environment/Fish.cpp.s
 .PHONY : GLProject/Environment/Fish.cpp.s
 
-GLProject/Environment/Ocean.obj: GLProject/Environment/Ocean.cpp.obj
-.PHONY : GLProject/Environment/Ocean.obj
-
-# target to build an object file
-GLProject/Environment/Ocean.cpp.obj:
-	$(MAKE) $(MAKESILENT) -f CMakeFiles\GLProject.dir\build.make CMakeFiles/GLProject.dir/GLProject/Environment/Ocean.cpp.obj
-.PHONY : GLProject/Environment/Ocean.cpp.obj
-
-GLProject/Environment/Ocean.i: GLProject/Environment/Ocean.cpp.i
-.PHONY : GLProject/Environment/Ocean.i
-
-# target to preprocess a source file
-GLProject/Environment/Ocean.cpp.i:
-	$(MAKE) $(MAKESILENT) -f CMakeFiles\GLProject.dir\build.make CMakeFiles/GLProject.dir/GLProject/Environment/Ocean.cpp.i
-.PHONY : GLProject/Environment/Ocean.cpp.i
-
-GLProject/Environment/Ocean.s: GLProject/Environment/Ocean.cpp.s
-.PHONY : GLProject/Environment/Ocean.s
-
-# target to generate assembly for a file
-GLProject/Environment/Ocean.cpp.s:
-	$(MAKE) $(MAKESILENT) -f CMakeFiles\GLProject.dir\build.make CMakeFiles/GLProject.dir/GLProject/Environment/Ocean.cpp.s
-.PHONY : GLProject/Environment/Ocean.cpp.s
-
 GLProject/Environment/Rocks.obj: GLProject/Environment/Rocks.cpp.obj
 .PHONY : GLProject/Environment/Rocks.obj
 
@@ -1010,9 +986,6 @@ help:
 	@echo ... GLProject/Environment/Fish.obj
 	@echo ... GLProject/Environment/Fish.i
 	@echo ... GLProject/Environment/Fish.s
-	@echo ... GLProject/Environment/Ocean.obj
-	@echo ... GLProject/Environment/Ocean.i
-	@echo ... GLProject/Environment/Ocean.s
 	@echo ... GLProject/Environment/Rocks.obj
 	@echo ... GLProject/Environment/Rocks.i
 	@echo ... GLProject/Environment/Rocks.s

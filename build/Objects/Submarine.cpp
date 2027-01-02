@@ -10,13 +10,11 @@ namespace
 {
     const float TAU = 6.2831853f;
 
-    // مكان الغواصة في العالم
     const glm::vec3 POSITION(-4.0f, 2.2f, 46.0f);
-    const float SCALE = 2.0f;      // تكبير لتناسب حجم المختبر
+    const float SCALE = 2.0f;      
 
     using Skip = std::function<bool(float x, float angle)>;
 
-    // سطح دوراني: ندوّر خطاً جانبياً (x, نصف القطر) حول المحور X
     std::unique_ptr<TexturedModel> revolve(
         const std::vector<glm::vec2>& profile, int segments, Skip skip = nullptr)
     {
@@ -50,7 +48,6 @@ namespace
         return std::make_unique<TexturedModel>(positions, uvs, normals);
     }
 
-    // مكعب طول ضلعه 1
     std::unique_ptr<TexturedModel> makeBox()
     {
         std::vector<glm::vec3> positions, normals;
@@ -76,7 +73,7 @@ namespace
     }
 }
 
-Submarine::Submarine():b(POSITION.x,POSITION.y,POSITION.z , 4.0F )
+Submarine::Submarine():b(POSITION.x,POSITION.y,POSITION.z , 3.0F )
 {
     generateTextures();
     generateModels();
@@ -134,7 +131,6 @@ void Submarine::generateTextures()
 
 void Submarine::generateModels()
 {
-    // الهيكل: مؤخرة ضيقة ثم أسطوانة ثم مقدمة مستديرة
     std::vector<glm::vec2> profile;
     for (int i = 0; i <= 80; ++i)
     {
@@ -198,9 +194,8 @@ void Submarine::draw(
     glActiveTexture(GL_TEXTURE0);
     glUniform1i(location("tex"), 0);
 
-    // ميلان الغواصة الغارقة
     const glm::mat4 root =
-        T(POSITION.x, POSITION.y, POSITION.z) * R(180.0f, Y)   // الثقب نحو داخل المشهد
+        T(POSITION.x, POSITION.y, POSITION.z) * R(180.0f, Y)   
         * R(-7.0f, Z) * R(6.0f, X) * S(SCALE, SCALE, SCALE);
 
     auto part = [&](const std::unique_ptr<TexturedModel>& mesh,
@@ -208,36 +203,31 @@ void Submarine::draw(
     {
         const glm::mat4 model = root * local;
         glUniformMatrix4fv(location("model"), 1, GL_FALSE, glm::value_ptr(model));
-        glUniform1i(location("useEmission"), GL_TRUE);   // إنارة ذاتية خفيفة لأن جوانبها معتمة
+        glUniform1i(location("useEmission"), GL_TRUE);   
         glUniform3f(location("emissionColor"), 1.0f, 1.0f, 1.0f);
         glUniform1f(location("emissionStrength"), 0.45f + glow);
         glBindTexture(GL_TEXTURE_2D, textures[paint]);
         mesh->draw();
     };
 
-    // الجسم والبرج والمنظار
     part(hull, glm::mat4(1), Steel);
     part(box, T(-0.3f, 1.75f, 0) * S(1.8f, 1.1f, 0.8f), Steel);
     part(cylinder, T(-0.1f, 2.8f, 0) * R(90, Z) * S(1.2f, 0.08f, 0.08f), Dark);
     part(box, T(0.02f, 3.4f, 0) * S(0.32f, 0.16f, 0.16f), Dark);
 
-    // إطارات النوافذ والمصباح
     for (float x : { -1.8f, -0.9f, 2.6f })
         part(ring, T(x, 0.15f, 1.31f) * R(-90, Y) * S(0.3f, 0.3f, 0.3f), Brass);
     part(sphere, T(4.95f, 0, 0) * S(0.2f, 0.2f, 0.2f), Light, 0.8f);
 
-    // الزعانف
     part(box, T(-4.2f, 0, 0) * S(0.7f, 2.4f, 0.1f), Red);
     part(box, T(-4.2f, 0, 0) * S(0.7f, 0.1f, 2.4f), Red);
 
-    // المروحة
     float spin = propellerOn ? static_cast<float>(glfwGetTime()) * 90.0f : 0.0f;
     part(sphere, T(-5.15f, 0, 0) * S(0.3f, 0.25f, 0.25f), Brass);
     for (int i = 0; i < 4; ++i)
         part(box, T(-5.15f, 0, 0) * R(spin + i * 90.0f, X) * T(0, 0.6f, 0)
                   * R(30, Y) * S(0.06f, 0.95f, 0.32f), Brass);
 
-    // التفاصيل الداخلية
     part(box, T(0.5f, -0.75f, 0) * S(4.6f, 0.08f, 2.0f), Dark);
     part(box, T(1.0f, -0.35f, -0.6f) * S(1.4f, 0.7f, 0.4f), Steel);
     part(box, T(0.65f, 0.15f, -0.55f) * S(0.5f, 0.32f, 0.04f), Green, 0.8f);
@@ -249,12 +239,10 @@ void Submarine::draw(
         part(cylinder, T(0.8f, y, -0.6f) * S(3.6f, 0.07f, 0.07f), Brass);
     part(ring, T(2.0f, 0.6f, -0.45f) * R(-90, Y) * S(0.18f, 0.18f, 0.18f), Red);
 
-    // صفائح ممزقة وحطام
     part(box, T(0.1f, -0.2f, 1.55f) * R(35, Y) * R(20, Z) * S(0.55f, 0.6f, 0.05f), Steel);
     part(box, T(1.9f, 0.7f, 1.3f) * R(-40, X) * R(-25, Z) * S(0.5f, 0.45f, 0.05f), Steel);
     part(box, T(0.6f, -1.45f, 2.1f) * R(25, Y) * R(12, X) * S(0.9f, 0.05f, 0.6f), Steel);
 
-    // الزجاج يُرسم أخيراً لأنه شفاف
     glEnable(GL_BLEND);
     glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
     glDepthMask(GL_FALSE);
@@ -263,7 +251,6 @@ void Submarine::draw(
     glDepthMask(GL_TRUE);
     glDisable(GL_BLEND);
 
-    // إعادة الحالة كما كانت
     glUniform1i(location("useEmission"), GL_FALSE);
     glBindTexture(GL_TEXTURE_2D, 0);
     glBindVertexArray(0);

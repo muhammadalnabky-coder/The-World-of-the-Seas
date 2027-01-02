@@ -9,8 +9,6 @@ file(REMOVE_RECURSE
   "CMakeFiles/GLProject.dir/GLProject/Environment/Currents.cpp.obj.d"
   "CMakeFiles/GLProject.dir/GLProject/Environment/Fish.cpp.obj"
   "CMakeFiles/GLProject.dir/GLProject/Environment/Fish.cpp.obj.d"
-  "CMakeFiles/GLProject.dir/GLProject/Environment/Ocean.cpp.obj"
-  "CMakeFiles/GLProject.dir/GLProject/Environment/Ocean.cpp.obj.d"
   "CMakeFiles/GLProject.dir/GLProject/Environment/Rocks.cpp.obj"
   "CMakeFiles/GLProject.dir/GLProject/Environment/Rocks.cpp.obj.d"
   "CMakeFiles/GLProject.dir/GLProject/Environment/Seaweed.cpp.obj"

@@ -33,7 +33,6 @@ set(OLD_GLOB
   "C:/Users/LENOVO/Desktop/The-World-of-the-Seas-main/GLProject/Environment/Cliff.cpp"
   "C:/Users/LENOVO/Desktop/The-World-of-the-Seas-main/GLProject/Environment/Currents.cpp"
   "C:/Users/LENOVO/Desktop/The-World-of-the-Seas-main/GLProject/Environment/Fish.cpp"
-  "C:/Users/LENOVO/Desktop/The-World-of-the-Seas-main/GLProject/Environment/Ocean.cpp"
   "C:/Users/LENOVO/Desktop/The-World-of-the-Seas-main/GLProject/Environment/Rocks.cpp"
   "C:/Users/LENOVO/Desktop/The-World-of-the-Seas-main/GLProject/Environment/Seaweed.cpp"
   "C:/Users/LENOVO/Desktop/The-World-of-the-Seas-main/GLProject/Environment/Terrain.cpp"

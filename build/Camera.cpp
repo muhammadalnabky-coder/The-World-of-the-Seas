@@ -290,7 +290,6 @@ void Camera::resolveLabCollision(const glm::vec3& prevPos)
         }
     }
 
-    // 2. التصادم مع جدار القبة الزجاجية (نصف الكرة) من الداخل والخارج
     if (position.y >= domeCenter.y - 0.05f)
     {
         const float domeMargin = 0.50f;
