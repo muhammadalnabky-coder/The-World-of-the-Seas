@@ -8,8 +8,7 @@
 #include <cmath>
 #include <iostream>
 
-// ارتفاع الأرض، مطابق لمعادلة Terrain.cpp
-static float getCliffGroundHeight(float x, float z)
+ float Cliff::getCliffGroundHeight(float x, float z)
 {
     return 0.8f * std::sin(0.12f * x) * std::cos(0.12f * z)
          + 0.3f * std::sin(0.25f * z);

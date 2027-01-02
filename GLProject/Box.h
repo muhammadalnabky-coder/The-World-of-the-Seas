@@ -93,6 +93,7 @@ this->size = sz;
 this->rotation = glm::vec3(0.0f);
 this->color = col;
 this->textureID = 0; 
+this->parentMatrix=glm::mat4(1.0f);
 setupMesh();
 }
 void setPosition(glm::vec3 newPos) { position = newPos; }

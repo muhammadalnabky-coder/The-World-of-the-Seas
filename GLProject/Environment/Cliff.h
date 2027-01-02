@@ -20,14 +20,15 @@ public:
         const glm::mat4& projection,
         const glm::vec3& cameraPosition
     );
+ float getCliffGroundHeight(float x, float z);
 
 private:
     std::unique_ptr<TexturedModel> cliffModel;
     std::unique_ptr<TexturedModel> secondCliffModel;
     
     GLuint cliffTexture = 0;
-
     void generateCliff();
+
     void generateSecondCliff();
     bool loadRockTexture(const char* path);
 };

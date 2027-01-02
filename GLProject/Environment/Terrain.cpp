@@ -12,7 +12,6 @@
 #include <glm/gtc/type_ptr.hpp>
 #include <glm/gtc/matrix_transform.hpp>
 
-// Calculate terrain height
 static float getTerrainHeight(float x, float z)
 {
     return
@@ -22,7 +21,6 @@ static float getTerrainHeight(float x, float z)
         0.3f * std::sin(0.25f * z);
 }
 
-// Calculate terrain normal
 static glm::vec3 getTerrainNormal(float x, float z)
 {
     float dx =

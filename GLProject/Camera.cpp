@@ -26,9 +26,12 @@ void Camera::updateGroundHeight()
         + 5.0f;
 
     position.y = baseHeight + verticalOffset;
+        b.setcenter(position.x,position.y,position.z , 0.3f);
+
 }
 
-Camera::Camera()
+Camera::Camera():
+b(position.x , position.y , position.z ,0.5f)
 {
     position = glm::vec3(
         0.0f,
@@ -71,6 +74,7 @@ void Camera::updateCameraDirection()
         cos(glm::radians(pitch));
 
     front = glm::normalize(direction);
+    b.setcenter(position.x,position.y,position.z , 0.3f);
 }
 
 void Camera::rotate(float xOffset, float yOffset)
@@ -125,7 +129,6 @@ void Camera::resolveLabCollision(const glm::vec3& prevPos)
     const float domeRadius = 6.0f;
     const float holeRadius = 5.65f;
 
-    // 1. التصادم مع جدران وأسقف الغرف الأربع (مع السماح بالمرور من الأبواب المفتوحة فقط)
     for (const auto& r : m_lab->rooms())
     {
         const float minX = r.center.x - r.size.x * 0.5f;
@@ -172,7 +175,6 @@ void Camera::resolveLabCollision(const glm::vec3& prevPos)
             }
         }
 
-        // التصادم مع السقف (ما عدا الفتحة الدائرية في سقف BioDomeBase)
         const bool inRoofXZ =
             position.x >= minX - margin && position.x <= maxX + margin &&
             position.z >= minZ - margin && position.z <= maxZ + margin;
@@ -201,7 +203,6 @@ void Camera::resolveLabCollision(const glm::vec3& prevPos)
                 changed = true;
             }
 
-            // التصادم مع أرضية الغرفة (من الأعلى والأسفل)
             const float floorBot = minY - wallHalf;
             const float floorTop = minY + wallHalf;
             const float floorMargin = 0.55f;
@@ -218,7 +219,6 @@ void Camera::resolveLabCollision(const glm::vec3& prevPos)
         }
     }
 
-    // التصادم مع أرضية المنصة الخارجية والممرات الثلاثة
     auto checkFloorSlab = [&](bool insideXZ, float floorTop, float floorBot)
     {
         const float floorMargin = 0.55f;

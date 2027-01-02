@@ -8,6 +8,17 @@
 #include <glm/glm.hpp>
 #include <glm/gtc/matrix_transform.hpp>
 
+
+
+
+
+#include"houses.h"
+#include "Cylinder.h"
+#include "rocket.h"
+
+
+
+
 #include <filesystem>
 #include <fstream>
 #include <iostream>
@@ -33,6 +44,7 @@
 Camera camera;
 
 bool firstMouse = true;
+bool launche = false;
 
 double lastMouseX = WINDOW_WIDTH / 2.0;
 double lastMouseY = WINDOW_HEIGHT / 2.0;
@@ -73,35 +85,82 @@ void mouseCallback(
     camera.rotate(xOffset, yOffset);
 }
 
+
+
+bool checkcoll(Rocks &rocks , rocket &rocket , Submarine &submarine){
+
+for (bsphere bb : rocks.b)
+{
+    if(camera.b.iscoll(camera.b , bb )){
+            cout << "clolol";
+
+        return true ;
+    }
+}
+if (camera.b.iscoll(camera.b , rocket.bsphe)){return true ;}
+if (camera.b.iscoll(camera.b , submarine.b)){return true ;}
+
+return false;
+}
 void processInput(
     GLFWwindow* window,
     float deltaTime,
-    MarineLab& marineLab
+    MarineLab& marineLab,
+    Rocks &rocks,
+    rocket &rocket,
+    Submarine &sub
 )
 {
+   glm::vec3 prevpo = camera.getPosition();
     if (glfwGetKey(window, GLFW_KEY_ESCAPE) == GLFW_PRESS)
-    {
         glfwSetWindowShouldClose(window, true);
-    }
+               
 
-    if (glfwGetKey(window, GLFW_KEY_W) == GLFW_PRESS)
+    if (glfwGetKey(window, GLFW_KEY_W) == GLFW_PRESS){
         camera.moveForwardDistance(5.0f * deltaTime);
-
-    if (glfwGetKey(window, GLFW_KEY_S) == GLFW_PRESS)
+          if(checkcoll(rocks, rocket , sub)) {camera.setPosition(prevpo);}
+    }
+    if (glfwGetKey(window, GLFW_KEY_S) == GLFW_PRESS){
         camera.moveForwardDistance(-5.0f * deltaTime);
+         if(checkcoll(rocks, rocket,sub)) {camera.setPosition(prevpo);}
 
-    if (glfwGetKey(window, GLFW_KEY_A) == GLFW_PRESS)
+    }
+    if (glfwGetKey(window, GLFW_KEY_A) == GLFW_PRESS){
         camera.moveLeft(deltaTime);
+          if(checkcoll(rocks, rocket , sub)) {camera.setPosition(prevpo);}
 
-    if (glfwGetKey(window, GLFW_KEY_D) == GLFW_PRESS)
+    }
+    if (glfwGetKey(window, GLFW_KEY_D) == GLFW_PRESS){
         camera.moveRight(deltaTime);
+          if(checkcoll(rocks, rocket , sub)) {camera.setPosition(prevpo);}
 
+
+    }
     if (glfwGetKey(window, GLFW_KEY_E) == GLFW_PRESS)
         camera.lookUp(deltaTime);
 
     if (glfwGetKey(window, GLFW_KEY_Q) == GLFW_PRESS)
         camera.lookDown(deltaTime);
+        
+  if (glfwGetKey(window, GLFW_KEY_P) == GLFW_PRESS)
+        cout<<" x = "<<prevpo.x << " y = "<<prevpo.y << "z = "<<prevpo.z<<endl;
 
+if (glfwGetKey(window, (GLFW_KEY_K)) == GLFW_PRESS  && !launche){
+       rocket.angel+=0.5f ;
+       cout<< "angel "<<rocket.angel;
+        rocket.update();  
+                }
+
+               
+             if (glfwGetKey(window, GLFW_KEY_J ) == GLFW_PRESS && ! launche){
+       rocket.angel+=-0.5f ;
+       cout<< "angel "<<rocket.angel;
+        rocket.update();  
+                }
+
+              if (glfwGetKey(window, GLFW_KEY_L) == GLFW_PRESS){
+                       launche =true ;
+                }     
     if (glfwGetKey(window, GLFW_KEY_SPACE) == GLFW_PRESS)
         camera.moveUp(deltaTime);
 
@@ -123,6 +182,20 @@ void processInput(
         marineLab.closeDoors();
     }
     
+  if (glfwGetKey(window, GLFW_KEY_R) == GLFW_PRESS)
+    {
+        launche=false;
+       rocket.reset();
+    }
+
+
+
+
+
+
+
+
+
 }
 
 void checkFragmentShaderFile()
@@ -169,6 +242,115 @@ void checkFragmentShaderFile()
     std::cout
         << "--- END CHECK ---\n\n";
 }
+
+
+
+
+
+
+
+
+bool checkTerrainAndCliffCollision(const glm::vec3& pos, Cliff &c ,float Radius = 0.9f )
+{
+const float cliffZ = -35.0f;
+const float wallSurfaceZ = cliffZ + 0.2f; 
+const float bottomY = -20.0f;
+
+if (pos.z >= cliffZ)
+{
+    float groundY = c.getCliffGroundHeight(pos.x, pos.z);
+    if (pos.y <= groundY + Radius)
+    {
+        return true; 
+}
+}
+else
+{
+
+    if (pos.y <= bottomY + Radius)
+    {
+        return true; 
+    }
+
+    float edgeTopY = c.getCliffGroundHeight(pos.x, cliffZ) - 0.15f;
+    if (pos.y < edgeTopY && pos.x >= -50.0f && pos.x <= 50.0f)
+    {
+        if (pos.z >= wallSurfaceZ - Radius)
+        {
+            return true; 
+        }
+    }
+
+}
+return false; 
+}
+
+
+
+
+
+
+
+
+struct Smoke {
+glm::vec3 pos;
+glm::vec3 vel;
+float alpha;
+};
+
+void DrawSmoke(glm::vec3 rocketpos, float deltaTime, GLuint sh) {
+static std::vector<Smoke> smokeList;
+static float time = 0.0f;
+static Box smokeBox; 
+
+time += deltaTime;
+if (time >= 1.0f) {
+    for (int i = 0; i < 30; i++) {
+        Smoke c;
+        c.pos = rocketpos;
+
+        float X = ((rand() % 100) / 100.0f - 0.5f) * 1.5f;
+        float Y = 1.0f + ((rand() % 50) / 100.0f);
+        float Z = 1.5f + ((rand() % 50) / 100.0f);
+        c.vel = glm::vec3(X, Y, Z);
+
+        c.alpha = 1.0f;
+        smokeList.push_back(c);
+    }
+    time = 0.0f;
+}
+
+if (smokeList.empty()) return; 
+
+
+
+for (int i = 0; i < smokeList.size(); i++) {
+    smokeList[i].pos += smokeList[i].vel * deltaTime;
+    smokeList[i].alpha -= deltaTime * 0.04f;
+
+    if (smokeList[i].alpha <= 0.0f) {
+        smokeList.erase(smokeList.begin() + i);
+        i--;
+        continue;
+    }
+
+    smokeBox.setPosition(smokeList[i].pos);
+    smokeBox.setSize(glm::vec3(0.35f)); 
+    smokeBox.setColor(glm::vec4(0.6f, 0.6f, 0.6f, smokeList[i].alpha));
+    smokeBox.draw(sh);
+}
+
+
+}
+
+
+
+
+
+
+
+
+
 
 int main(int argc, char* argv[])
 {
@@ -523,8 +705,10 @@ int main(int argc, char* argv[])
                     ),
                     GL_FALSE
                 );
-
+                rocket   rocket( glm::vec3(11.3318f , 1.29106f ,34.4162f));
+               
                 Rocks rocks;
+
                 Cliff cliff;
                 Seaweed seaweed;
                 Submarine submarine;
@@ -533,7 +717,7 @@ int main(int argc, char* argv[])
                 camera.setMarineLab(&marineLab);
                 Laboratory laboratory;
                 laboratory.build(marineLab);
-
+                Box box = Box(glm::vec3(1.0f) , glm::vec3(1.0f) , glm::vec4(1.0f));
                 const float fieldOfView =
                     glm::radians(45.0f);
 
@@ -577,7 +761,7 @@ int main(int argc, char* argv[])
                     processInput(
                         window,
                         deltaTime,
-                        marineLab
+                        marineLab,rocks,rocket,submarine
                     );
 
                     camera.updateActionMovement(
@@ -669,6 +853,20 @@ int main(int argc, char* argv[])
                     fish.update(deltaTime);
                     currents.update(deltaTime);
                     bubbles.update(deltaTime);
+
+
+                      rocket.draw(modelProgram);
+if (launche  ){
+     
+          if (checkTerrainAndCliffCollision(rocket.body.position,cliff)){    
+               DrawSmoke( rocket.body.position , deltaTime , modelProgram);
+          
+ } else{
+    rocket.launche(deltaTime);
+          }
+
+          }
+
 
                     seaweed.draw(
                         modelProgram,

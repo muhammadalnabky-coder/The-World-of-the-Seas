@@ -37,7 +37,7 @@ public:
  bsphere bsphe;
    float angel =-90.0f;
 
-    rocket();
+    rocket(glm::vec3 pos = glm::vec3(0.0f));
 void update();
 
    void launche(float speed );
@@ -46,7 +46,6 @@ void update();
       void reset();
 
 
-    rocket(glm::vec3 pos);
     ~rocket();
     void draw(GLuint sh );
 };
@@ -125,7 +124,7 @@ void rocket::update(){
 this->body.setRotation(glm::vec3(this->angel,0.0f , 0.0f));
 
 if (angel < -90.0f ) {angel=-90.0f;}
-if (this->angel > 0.0f)  {angel = 90.0f ;}
+if (this->angel > 0.0f)  {angel = 0.0f ;}
 head.parentMatrix=body.getTransformMatrix();
 wing1.parentMatrix=body.getTransformMatrix();
 wing2.parentMatrix=body.getTransformMatrix();
@@ -146,8 +145,8 @@ wing1.parentMatrix=body.getTransformMatrix();
 wing2.parentMatrix=body.getTransformMatrix();
 wing3.parentMatrix=body.getTransformMatrix();
 prevangel = angel ;
-
 }
+
 
 
 void rocket::reset(){

@@ -2,8 +2,13 @@
 
 #include <glm/glm.hpp>
 #include <glm/gtc/matrix_transform.hpp>
+#include "bsphere.h"
 
 class MarineLab;
+
+
+
+
 
 class Camera
 {
@@ -46,6 +51,9 @@ private:
     const MarineLab* m_lab = nullptr;
 
 public:
+
+    bsphere b ;
+
     Camera();
 
     void setMarineLab(const MarineLab* lab) { m_lab = lab; }
@@ -76,7 +84,15 @@ public:
     bool isJumping();
     bool isSliding();
 
+
+
     glm::vec3 getPosition();
+
+
+    void setPosition(glm::vec3 pos ){
+
+        this->position = pos;
+    };
 
     void printPosition();
 };

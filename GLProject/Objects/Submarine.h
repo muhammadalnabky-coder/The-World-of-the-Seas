@@ -6,10 +6,14 @@
 #include <vector>
 #include "../textured_model.h"
 
-// الغواصة الغارقة (المرحلة 4)
+#include "bsphere.h"
+
 class Submarine
 {
 public:
+bsphere b ;
+
+
     Submarine();
     ~Submarine();
 
