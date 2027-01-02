@@ -35,25 +35,6 @@ static float getAbyssRockGroundHeight(float x, float z)
     return getAbyssFloorHeight(x, z);
 }
 
-static bool isInsideMarineLab(float x, float z, float pad)
-{
-    auto inRect = [&](float minX, float maxX, float minZ, float maxZ)
-    {
-        return x >= minX - pad && x <= maxX + pad &&
-               z >= minZ - pad && z <= maxZ + pad;
-    };
-
-    if (inRect( -8.0f,   8.0f,  -7.0f,   7.0f)) return true; // ControlRoom
-    if (inRect( 21.0f,  35.0f,  -7.0f,   7.0f)) return true; // BioDomeBase
-    if (inRect( -9.0f,   9.0f, -36.0f, -20.0f)) return true; // SubBay
-    if (inRect(-36.0f, -20.0f,  -8.0f,  20.0f)) return true; // LaunchPlatform + deck
-    if (inRect(  8.0f,  21.0f,  -3.0f,   3.0f)) return true; // Corridor right
-    if (inRect(-20.0f,  -8.0f,  -3.0f,   3.0f)) return true; // Corridor left
-    if (inRect( -3.0f,   3.0f, -20.0f,  -7.0f)) return true; // Corridor back
-
-    return false;
-}
-
 
 // Load rock texture
 bool Rocks::loadRockTexture(const char* path)
@@ -191,6 +172,7 @@ void Rocks::generateRocks()
         positions.push_back(a);
         positions.push_back(b);
         positions.push_back(c);
+        
 
         uvs.push_back(uvA);
         uvs.push_back(uvB);
@@ -229,6 +211,10 @@ void Rocks::generateRocks()
         glm::mat4 transform(1.0f);
 
         transform = glm::translate(transform, pivot);
+      float maxh = radius * std::max(scale.x , scale.z);
+      float  maxv = (height * 0.5f ) * scale.y;
+       b.emplace_back(pivot.x,pivot.y,pivot.z,std::max(maxh,maxv));
+
 
         transform = glm::rotate(
             transform,
@@ -393,6 +379,7 @@ void Rocks::generateRocks()
                 transformedCenter
             );
 
+            // Upper to top.
             addTriangle(
                 upperRing[i],
                 upperRing[next],
@@ -409,8 +396,8 @@ void Rocks::generateRocks()
 
     std::mt19937 rng(2026);
 
-    std::uniform_real_distribution<float> xDist(-190.0f, 190.0f);
-    std::uniform_real_distribution<float> zDist(-32.0f, 170.0f);
+    std::uniform_real_distribution<float> xDist(-19.0f, 19.0f);
+    std::uniform_real_distribution<float> zDist(-32.0f, -5.0f);
 
     std::uniform_real_distribution<float> radiusDist(0.75f, 2.0f);
     std::uniform_real_distribution<float> heightFactorDist(0.65f, 1.45f);
@@ -438,9 +425,6 @@ void Rocks::generateRocks()
         float radius,
         float seed)
     {
-        if (isInsideMarineLab(x, z, radius * 1.4f + 1.5f))
-            return 0.0f;
-
         float height = radius * heightFactorDist(rng);
 
         // Independent dimensions: flat, tall, wide, etc.
@@ -503,9 +487,6 @@ void Rocks::generateRocks()
         {
             float x = xDist(rng);
             float z = zDist(rng);
-
-            if (isInsideMarineLab(x, z, 3.2f))
-                continue;
 
             bool tooClose = false;
 

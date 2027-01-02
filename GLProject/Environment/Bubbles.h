@@ -1,4 +1,3 @@
-
 #pragma once
 
 #include "libs/glad_loader_docs.h"
